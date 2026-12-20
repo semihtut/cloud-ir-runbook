@@ -1,0 +1,15 @@
+let anchor = datetime(2026-12-03);
+let interactive = SigninLogs
+    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where TimeGenerated > anchor - 30d
+    | extend Source = "SigninLogs", LocationDetails = tostring(LocationDetails);
+let noninteractive = AADNonInteractiveUserSignInLogs
+    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where TimeGenerated > anchor - 30d
+    | extend Source = "AADNonInteractiveUserSignInLogs", LocationDetails = tostring(LocationDetails);
+union interactive, noninteractive
+| extend City = tostring(parse_json(LocationDetails).city)
+| summarize SignIns = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by IPAddress, Location, City, Source
+| order by SignIns desc, FirstSeen asc

@@ -1,0 +1,130 @@
+---
+import QueryBlock from "./QueryBlock.astro";
+import { paragraphs } from "../lib/text";
+import type { Tree } from "../lib/tree";
+import queries from "../data/queries.json";
+import results from "../data/results.json";
+interface Props { tree: Tree }
+const { tree } = Astro.props;
+const q = queries as Record<string, any>;
+const r = results as Record<string, any>;
+const treeJson = JSON.stringify(tree).replace(/</g, "\\u003c");
+---
+<div id="walker" data-start={tree.start}>
+  <nav class="trail js-only" aria-label="Your path through the runbook">
+    <ol id="trail"></ol>
+    <div class="actions">
+      <button type="button" class="btn" id="back" disabled>Back</button>
+      <button type="button" class="btn" id="restart">Restart</button>
+    </div>
+  </nav>
+
+  <div id="steps">
+    {tree.nodes.map((node, i) => (
+      <article class="step" id={`step-${node.id}`} data-node={node.id} aria-labelledby={`h-${node.id}`}>
+        <p class="step-no">Step {i + 1}</p>
+        <h3 id={`h-${node.id}`} tabindex="-1">{node.question}</h3>
+        {node.query && <QueryBlock nodeId={node.id} query={q[node.query]} result={r[node.query]} />}
+        <section>
+          <h4>How to read this</h4>
+          {paragraphs(node.how_to_read).map((p) => <p set:html={p} />)}
+        </section>
+        <section class="warn">
+          <h4>Why this may mislead you</h4>
+          {paragraphs(node.may_mislead).map((p) => <p set:html={p} />)}
+        </section>
+        <section>
+          <h4>What to verify it with</h4>
+          {paragraphs(node.verify_with).map((p) => <p set:html={p} />)}
+        </section>
+        <section class="outcomes">
+          <h4>What did you find?</h4>
+          <ul>
+            {node.outcomes.map((o) => (
+              <li>
+                <button type="button" class="btn outcome js-only" data-outcome={o.id}
+                  data-evidence={o.evidence ?? ""}>{o.label}</button>
+                <span class="nojs-only">
+                  {o.next
+                    ? <a href={`#step-${o.next}`}>{o.label}</a>
+                    : <span>{o.label}</span>}
+                </span>
+                {o.close === "benign" && (
+                  <p class="close-note nojs-only"><strong>Closes as benign.</strong> Evidence: {o.evidence}</p>
+                )}
+                {o.close === "escalate" && (
+                  <p class="close-note nojs-only"><strong>Escalate.</strong> Hand over to incident response.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </article>
+    ))}
+  </div>
+
+  <section id="closing" class="closing" hidden tabindex="-1" aria-live="polite"></section>
+  <script type="application/json" id="tree-data" set:html={treeJson}></script>
+</div>
+
+<script>
+  import type { Tree } from "../lib/tree";
+  import { choose, currentNodeId, goBack, restartWalk, startWalk, type WalkerState } from "../lib/walker";
+
+  const root = document.getElementById("walker");
+  if (root) {
+    const tree: Tree = JSON.parse(document.getElementById("tree-data")!.textContent!);
+    const steps = [...root.querySelectorAll<HTMLElement>(".step")];
+    const trailEl = document.getElementById("trail")!;
+    const closing = document.getElementById("closing")!;
+    const back = document.getElementById("back") as HTMLButtonElement;
+    const restart = document.getElementById("restart") as HTMLButtonElement;
+    let state: WalkerState = startWalk(tree);
+
+    const questionOf = (id: string) => tree.nodes.find((n) => n.id === id)!.question;
+    const short = (s: string) => (s.length > 70 ? s.slice(0, 67) + "…" : s);
+
+    function render(moveFocus: boolean) {
+      const current = currentNodeId(state);
+      const closed = state.closed;
+      for (const s of steps) s.classList.toggle("current", !closed && s.dataset.node === current);
+      trailEl.replaceChildren(
+        ...state.choices.map((c) => {
+          const li = document.createElement("li");
+          li.textContent = `${short(questionOf(c.nodeId))} → ${c.label}`;
+          return li;
+        }),
+      );
+      back.disabled = state.choices.length === 0;
+      closing.hidden = !closed;
+      if (closed) {
+        const h = document.createElement("h3");
+        const p = document.createElement("p");
+        if (closed.kind === "benign") {
+          h.textContent = "Closed as benign";
+          p.textContent = `Evidence: ${closed.evidence}`;
+        } else {
+          h.textContent = "Escalate";
+          p.textContent = "Hand over to incident response with the evidence you recorded along the way.";
+        }
+        closing.className = `closing ${closed.kind}`;
+        closing.replaceChildren(h, p);
+        if (moveFocus) closing.focus();
+      } else if (moveFocus) {
+        const heading = document.getElementById(`h-${current}`)!;
+        heading.focus();
+        heading.scrollIntoView({ block: "start" });
+      }
+    }
+
+    root.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button.outcome");
+      if (!btn || state.closed) return;
+      state = choose(tree, state, btn.dataset.outcome!);
+      render(true);
+    });
+    back.addEventListener("click", () => { state = goBack(state); render(true); });
+    restart.addEventListener("click", () => { state = restartWalk(tree); render(true); });
+    render(false);
+  }
+</script>

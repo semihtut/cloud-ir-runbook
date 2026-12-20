@@ -1,0 +1,537 @@
+# Decision tree for the Microsoft Entra ID Protection alert "Unfamiliar sign-in properties".
+# Content licence: CC BY 4.0. Sources: runbook/unfamiliar-signin/README.md.
+# Synthetic case: carol.nguyen@contoso.com, flagged sign-in 2026-11-30 16:20 UTC from 203.0.113.77 (NL).
+#
+# Routing: findings of compromise go to a "scope" track (scope-mailbox, scope-mfa-method) that ends in
+# escalate-handover; clean results go to a "clear" track (mailbox-persistence, audit-mfa-method,
+# weigh-evidence, confirm-with-user) where any finding escalates and only full evidence closes benign.
+alert: unfamiliar-signin
+title: "Unfamiliar sign-in properties: was this session stolen?"
+start: triage
+nodes:
+  - id: triage
+    question: >-
+      What does the "Unfamiliar sign-in properties" alert actually claim, and what does it not
+      claim?
+    query: null
+    how_to_read: >-
+      Microsoft documents this detection as a comparison with the user's own past sign-ins: it fires
+      when a sign-in has properties that are unfamiliar to that user, such as IP, ASN, location,
+      device, browser or tenant IP subnet. It is calculated in real time on interactive and
+      non-interactive sign-ins, and new users stay in a learning mode (at least five days) in which it
+      does not fire (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
+      So the alert says one thing only: this sign-in looks different from this user's history. It
+      does not say the password was stolen, that MFA was bypassed, or that anything happened after the
+      sign-in. Write down the user, the flagged IP, the sign-in time and which properties the alert
+      lists as unfamiliar; every later step compares against these. In this case that is
+      carol.nguyen@contoso.com, 203.0.113.77 (NL, Amsterdam), 2026-11-30 16:20 UTC.
+    may_mislead: >-
+      The alert time is not the attack time. Microsoft documents that real-time detections take 5-10
+      minutes to surface in the reports and offline detections can take up to 48 hours
+      (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types),
+      so by the time you read this the attacker may have been active for hours, and related offline
+      detections may not have arrived yet. "No other alerts" within the first 48 hours may mean "not
+      evaluated yet" rather than "clean". The opposite also holds: unfamiliar is not malicious. A new
+      laptop, a browser update, travel or a new home router all change the properties this detection
+      looks at.
+    verify_with: >-
+      The risk detection details in Entra ID Protection (which properties were unfamiliar, risk level,
+      detection time), the raw sign-in record for the same time and IP in SigninLogs or
+      AADNonInteractiveUserSignInLogs, and the user's other risk detections. Look specifically for
+      "Attacker in the Middle" (calculated offline) and "Anomalous token" (real-time or offline) on
+      the same user (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
+      Either one raises the stakes, but their absence proves nothing: offline detections can take up
+      to 48 hours, and Attacker in the Middle needs licences your tenant may not have.
+    outcomes:
+      - id: noted
+        label: "User, flagged IP, time and unfamiliar properties noted; go to the sign-in history"
+        next: sign-in-context
+        close: null
+        evidence: null
+
+  - id: sign-in-context
+    question: >-
+      Has this user signed in from the flagged IP before, and for how long?
+    query: q01_user_signins_30d
+    how_to_read: >-
+      Each row is one IP, country and city per sign-in table, with the number of sign-ins and the
+      first and last time it was seen in the 30-day window. The user's routine places have high
+      SignIns counts and a FirstSeen near the start of the window; here that is a handful of 192.0.2.x
+      addresses in DE spread over Berlin, Hamburg and Munich, plus 198.51.100.23 in US, Seattle. Find
+      the flagged IP: 203.0.113.77 (NL, Amsterdam) has exactly one interactive sign-in, first and last
+      seen at 2026-11-30 16:20 UTC. Also note the other single-row IPs near it in time: 192.0.2.88 (RO,
+      Bucharest) appears once in each sign-in table on 2026-11-30, minutes after the flagged one.
+    may_mislead: >-
+      A single new row is weak evidence on its own. Travel, a hotel network, a new VPN exit or a
+      mobile carrier moving the user to a different gateway all produce a first-seen IP without any
+      compromise. City values also jitter: the same 192.0.2.x address shows up as Berlin, Hamburg and
+      Munich in this user's history. Microsoft documents that location in risk detections comes from
+      an IP lookup; that sign-in log cities come from the same kind of lookup, and so jitter for
+      mobile and ISP addresses, is derived from documentation, not verified. Familiar-looking rows do
+      not clear anything either: an attacker proxy in the same country as the user gets a country code
+      that matches the routine rows, and an earlier one-off row from the same country as the flagged
+      IP (203.0.113.250, NL, on 2026-11-19, and 203.0.113.251, SG, on 2026-11-23, are decoys like this)
+      does not make 203.0.113.77 familiar. A short or incomplete baseline makes everything look new.
+    verify_with: >-
+      Whois or your threat-intelligence lookup for the flagged IP (hosting provider or residential
+      ISP), your VPN and proxy egress lists, travel or leave records, and a call to the user on a
+      number from the HR directory. Keep the list of new IPs from this step for the later steps.
+    outcomes:
+      - id: flagged-ip-new
+        label: "The flagged IP is new (few sign-ins, FirstSeen near the alert): question the MFA result next"
+        next: mfa-doubt
+        close: null
+        evidence: null
+      - id: flagged-ip-established
+        label: "The flagged IP has many sign-ins with a FirstSeen well before the alert: compare the device"
+        next: device-agent
+        close: null
+        evidence: null
+
+  - id: device-agent
+    question: >-
+      The flagged IP is one the user has used before. Was the device and client on the flagged
+      sign-in also one the user has used before?
+    query: null
+    how_to_read: >-
+      There is no fixed query for this yet; a device and user-agent baseline query is a future
+      addition. The replay query (q02) will not list this IP, because it only shows IPs first used in
+      the last 7 days, so use the q01 row for this IP (count, FirstSeen, LastSeen) as your anchor.
+      Then open the flagged sign-in in the raw sign-in log and compare its DeviceDetail (operating
+      system, browser, device ID, compliant or joined) and UserAgent with a known-good sign-in from
+      the same IP, for example one from the week before. If the IP is familiar, the alert's
+      unfamiliar property is probably the device or browser, so this comparison is the core of
+      the step.
+    may_mislead: >-
+      A familiar IP is not a familiar person. Corporate proxies, shared NAT on office or guest
+      networks, and commercial VPN exits put many people behind one address, so an attacker using the
+      same VPN provider or reaching the user's network can appear from a known IP. A matching user
+      agent does not clear the sign-in either: it is text the client sends and can be copied, and a
+      proxy-relayed sign-in may carry the victim's own browser string (derived from documentation,
+      not verified). Unusual agents are not proof of attack: Outlook, Teams, sync clients and mobile
+      apps send agents that look strange next to a browser.
+    verify_with: >-
+      Whether the IP is a shared egress (your proxy, NAT and VPN inventory), whether the device ID is
+      registered or compliant in Entra or Intune, and the user's account of which devices and apps
+      they used that day, taken on a directory phone number.
+    outcomes:
+      - id: unknown-device
+        label: "Device or client not seen before from this IP: treat it like a new-IP sign-in"
+        next: mfa-doubt
+        close: null
+        evidence: null
+      - id: known-device
+        label: "Same registered device and client as earlier sign-ins from this IP: check for use from other IPs"
+        next: replay-signals
+        close: null
+        evidence: null
+
+  - id: mfa-doubt
+    question: >-
+      The sign-in shows MFA as satisfied. Does that make it legitimate?
+    query: null
+    how_to_read: >-
+      No. MFA success shows that someone completed the second factor during that sign-in, not who
+      ended up holding the resulting session. Microsoft's token theft playbook describes token theft
+      as replaying tokens issued to a user even if that user has satisfied multifactor authentication
+      (source: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft).
+      In the AiTM pattern the user completes the password and MFA prompt themselves on a fake page
+      that relays them to Microsoft, and the attacker keeps the session that results (mechanics
+      derived from documentation, not verified). So read "MFA satisfied" as neutral and move on to
+      the replay evidence. The useful question to ask the user is not "did you approve MFA?" but
+      "what did you click just before you approved it?"
+    may_mislead: >-
+      "MFA passed so it is legit" is the most common wrong close for this alert. The reverse is also a
+      trap: an unexpected MFA prompt is not proof of AiTM, since a correct guessed password, a stale
+      session on another device or an app re-authenticating also trigger prompts. Phishing-resistant
+      methods (FIDO2, Windows Hello, certificate) and token protection may make a relayed sign-in
+      harder or impossible (derived from documentation, not verified), so check which method was used
+      before you reason about it.
+    verify_with: >-
+      The authentication details of the flagged sign-in in the Entra sign-in log (which method, and
+      whether MFA was performed in this sign-in or satisfied by an existing token; field wording is
+      derived from documentation, not verified), the user's mail for a "document shared" or similar
+      lure delivered shortly before the sign-in, and a call to the user on a directory number.
+    outcomes:
+      - id: mfa-not-conclusive
+        label: "MFA was satisfied (or not shown) and nobody admits a link; look for token replay"
+        next: replay-signals
+        close: null
+        evidence: null
+      - id: user-entered-creds-from-link
+        label: "The user confirms they entered password and MFA on a page opened from an email link"
+        next: escalate-handover
+        close: null
+        evidence: null
+
+  - id: replay-signals
+    question: >-
+      Right after the flagged sign-in, did other new IPs use the account, and do they look like a
+      script in another place or like the user moving between networks?
+    query: q02_replay_signals
+    how_to_read: >-
+      Read the rows in time order, then UserAgent, Source and Location. Here: 16:20 UTC the flagged
+      interactive sign-in from 203.0.113.77 (NL, ordinary desktop Chrome on Windows); 16:26 a
+      non-interactive sign-in from 192.0.2.88 (RO) with python-requests/2.31.0, a programming library,
+      not a browser; 16:40 an interactive sign-in from the same 192.0.2.88. Six minutes from one
+      country to a scripted client in another, with ResultType 0 (success, derived from documentation,
+      not verified) on all three, is the shape of a stolen session being replayed. If you came here
+      from the device step with an established IP, the flagged sign-in will not be in this result;
+      look only for new IPs after the alert time.
+    may_mislead: >-
+      Country hops are often a VPN: a client that reconnects to a different VPN exit, or a split
+      tunnel where Outlook goes direct and the browser goes through the VPN, produces two countries
+      within minutes for one honest user. A mobile carrier can hand out an address that geolocates to
+      another country. Legitimate automation, migration tools and mail clients sign in
+      non-interactively from data-centre IPs. This query only shows IPs that are new in the last 7
+      days: a replay from an IP used earlier in the window will not appear, and an attacker proxy in
+      the same country as the user gives no country jump at all. A success ResultType only means a
+      token was issued or accepted, not who used it (ResultType meanings derived from documentation,
+      not verified).
+    verify_with: >-
+      Whois or threat-intelligence lookup for each new IP (hosting or VPS provider versus residential
+      ISP or your VPN egress), session and correlation IDs in the raw sign-in records to tie later
+      sign-ins to the flagged session, the AppDisplayName on each row, and the user's account of where
+      they were and which VPN they used.
+    outcomes:
+      - id: scripted-replay
+        label: "A new IP used the account within minutes with a library or non-interactive client, elsewhere: compromise, scope it"
+        next: scope-mailbox
+        close: null
+        evidence: null
+      - id: plausible-new-ip
+        label: "New IPs with ordinary clients that could be VPN, travel or mobile: get proof for that explanation"
+        next: verify-explanation
+        close: null
+        evidence: null
+      - id: no-other-ips
+        label: "No other new IPs after the flagged sign-in: check the mailbox for persistence"
+        next: mailbox-persistence
+        close: null
+        evidence: null
+
+  - id: verify-explanation
+    question: >-
+      Is there a record, not just a guess, that explains the new IPs as VPN, travel or a mobile
+      network?
+    query: null
+    how_to_read: >-
+      For each new IP from the replay step, find a record that ties it to the user: a VPN log showing
+      the user's device on that exit at that time, a travel booking or leave entry for that country
+      and date, or the mobile carrier named in whois matching the user's company phone. Write the
+      record next to the IP. An IP without a record stays unexplained.
+    may_mislead: >-
+      "Probably the VPN" is a guess until the VPN log shows it. Commercial VPN and hosting ranges are
+      used by attackers too, so a VPN-looking whois entry does not prove it was the user's VPN. A
+      travel record explains a country, not a scripted client or a second country in the same hour.
+    verify_with: >-
+      VPN concentrator or proxy logs for the user's device, travel and leave systems, the company
+      mobile contract, and the user's own account taken on a directory phone number.
+    outcomes:
+      - id: explanation-backed
+        label: "Every new IP has a matching VPN, travel or carrier record: continue with the persistence checks"
+        next: mailbox-persistence
+        close: null
+        evidence: null
+      - id: explanation-unbacked
+        label: "At least one new IP has no record that explains it"
+        next: escalate-handover
+        close: null
+        evidence: null
+
+  - id: scope-mailbox
+    question: >-
+      Replay is likely. What did the attacker do in the mailbox: is there a new inbox rule from the
+      replay IPs?
+    query: q03_inbox_rules
+    how_to_read: >-
+      Match ClientIP and time against the replay IPs. Here there is one row: New-InboxRule at 16:55
+      UTC from 192.0.2.88, the same address as the replayed sign-ins, with Parameters that forward mail
+      to archive.box@contoso.com, move matching messages to Deleted Items and name the rule "..". A
+      rule from the replay IP fifteen minutes after the replay, that forwards and hides mail, is
+      persistence and possible exfiltration. Export its details now; disabling it is part of
+      containment, not deleting it. Start containment now, in parallel, with incident response
+      (revoke sessions per your playbook); the scoping steps record evidence, they do not delay
+      containment. Operation names and the Parameters layout are derived from documentation, not
+      verified.
+    may_mislead: >-
+      An empty result here does not reduce the severity: the replay already shows compromise, and an
+      attacker may read mail without creating a rule, or mailbox auditing may be off or delayed. A
+      forward target inside your own domain is not automatically safe; check that the mailbox exists
+      and who owns it. A rule from a mobile carrier IP may be the user's own phone, so match the IP,
+      not just the time.
+    verify_with: >-
+      The current inbox rules on the mailbox (Exchange admin centre or Get-InboxRule), the forward
+      target's existence and owner, and message trace for mail forwarded since the rule appeared.
+    outcomes:
+      - id: rule-recorded
+        label: "Rule findings recorded (or recorded as none found); check for a new MFA method"
+        next: scope-mfa-method
+        close: null
+        evidence: null
+
+  - id: scope-mfa-method
+    question: >-
+      Did the attacker register an MFA or security-info method to keep access?
+    query: null
+    how_to_read: >-
+      There is no fixed query for this step yet; an AuditLogs query is a future addition. Look in the
+      Entra audit log for the user for security-info registration or change events after the flagged
+      sign-in. In this synthetic case AuditLogs contain a "User registered security info" event for
+      carol.nguyen@contoso.com at 2026-11-30 17:10 UTC, initiated from 192.0.2.88, adding an
+      Authenticator app. A method the attacker controls lets them return after the stolen session ends.
+      Activity names are derived from documentation, not verified.
+    may_mislead: >-
+      A method added the same day may still be the user's own new phone, so tie it to the initiating
+      IP before you call it the attacker's. A missing event does not mean no persistence: a changed
+      phone number, a registered device or an app consent can serve the same purpose, and these may be
+      logged under other activity names (derived from documentation, not verified).
+    verify_with: >-
+      The user's authentication methods page in Entra (which methods exist and when they were added),
+      the audit event's InitiatedBy IP compared with the replay IPs, and helpdesk tickets for the user.
+    outcomes:
+      - id: method-recorded
+        label: "Method findings recorded (or recorded as none found); hand over"
+        next: escalate-handover
+        close: null
+        evidence: null
+
+  - id: mailbox-persistence
+    question: >-
+      No replay found so far. Did the account create or change an inbox rule from an unfamiliar IP
+      near the flagged sign-in?
+    query: q03_inbox_rules
+    how_to_read: >-
+      Match ClientIP and time against the flagged IP and any new IPs you explained. A rule created from
+      the flagged IP, or from an IP with no record, shortly after the flagged sign-in, that forwards,
+      redirects, deletes or hides mail, is persistence. Rules from IPs in the user's routine list, at
+      ordinary times, that the user recognises may be housekeeping, but still read what each rule
+      does: a forward to an unknown address is suspicious whatever its IP. Operation names and the Parameters
+      layout are derived from documentation, not verified.
+    may_mislead: >-
+      Users and Outlook create rules all the time, often from a new phone on a mobile carrier IP, so a
+      rule alone proves nothing; the IP and time matter. An empty result does not mean no rule exists:
+      mailbox auditing may be off or delayed, the operation may be logged under a name this query does
+      not filter for, and an attacker may read mail without creating any rule.
+    verify_with: >-
+      The current inbox rules on the mailbox (Exchange admin centre or Get-InboxRule), the forward
+      target's existence and owner, and the Defender or Purview audit log for the same window.
+    outcomes:
+      - id: suspicious-rule
+        label: "A rule from the flagged or an unexplained IP forwards, deletes or hides mail"
+        next: escalate-handover
+        close: null
+        evidence: null
+      - id: no-suspicious-rule
+        label: "No rule operations, or only rules from routine IPs that the user recognises"
+        next: audit-mfa-method
+        close: null
+        evidence: null
+
+  - id: audit-mfa-method
+    question: >-
+      Was a new MFA or security-info method registered or changed after the flagged sign-in?
+    query: null
+    how_to_read: >-
+      There is no fixed query for this step yet; an AuditLogs query is a future addition. Look in the
+      Entra audit log for the user for security-info registration or change events after the flagged
+      sign-in time, and note who initiated them and from which IP. A method registered from the
+      flagged IP or an unexplained IP is persistence. Activity names are derived from documentation,
+      not verified.
+    may_mislead: >-
+      Users register new methods for honest reasons: a new phone, a reinstalled Authenticator, a
+      helpdesk reset, a registration campaign. The check that matters is the initiating IP and the time
+      relative to the flagged sign-in, not the event itself. A missing event does not clear the
+      account: the attacker may have changed a phone number or added a device instead, and an attacker
+      who already holds a session may not be asked for MFA again for some time (derived from
+      documentation, not verified).
+    verify_with: >-
+      The user's authentication methods page in Entra (which methods exist and when they were added),
+      the audit event's InitiatedBy IP, helpdesk tickets for the user, and the user, reached on a
+      directory number, confirming which methods are theirs.
+    outcomes:
+      - id: unexplained-method
+        label: "A method was added or changed from an unfamiliar IP, or the user does not recognise it"
+        next: escalate-handover
+        close: null
+        evidence: null
+      - id: no-unexplained-method
+        label: "No new method, or only one the user added themselves from a routine IP"
+        next: weigh-evidence
+        close: null
+        evidence: null
+
+  - id: weigh-evidence
+    question: >-
+      Before considering a benign close: are the data sources complete, and is there any other risk
+      detection for this user?
+    query: null
+    how_to_read: >-
+      Confirm that each data source used above actually holds data for this user and window: both
+      sign-in tables, OfficeActivity and AuditLogs. Then check the user's risk detections and other
+      alerts since the flagged sign-in. A missing source or another detection means you cannot close
+      benign on this evidence. Then check the clock: if fewer than 48 hours have passed since the
+      flagged sign-in, or a detection you would rely on (such as Attacker in the Middle) is not
+      licensed or enabled in your tenant, you cannot yet treat "no detection" as reviewed; hold the
+      case and recheck instead of closing.
+    may_mislead: >-
+      Absence of evidence is weaker here than it looks: offline detections can take up to 48 hours to
+      appear (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types),
+      the non-interactive table may not be collected, mailbox auditing may be off, and every
+      query above only sees what your workspace ingests. A tidy result may be a blind spot, so close
+      benign only on positive evidence (a confirmed trip, a known VPN exit, a known device), not on
+      silence.
+    verify_with: >-
+      Row counts per source for the user and window, the user's risk detections in Entra ID
+      Protection (look for "Attacker in the Middle", calculated offline, and "Anomalous token",
+      real-time or offline; source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks),
+      and other alerts for the user in Defender or Sentinel. Their absence proves nothing if fewer
+      than 48 hours have passed since the sign-in or the tenant lacks the licence for the detection;
+      if so, recheck later before closing.
+    outcomes:
+      - id: gap-or-detection
+        label: "A data source is missing, or another risk detection or alert exists for the user"
+        next: escalate-handover
+        close: null
+        evidence: null
+      - id: too-early-or-unlicensed
+        label: "Less than 48 hours since the flagged sign-in, or a relied-on detection is not licensed or enabled: hold and recheck, do not close"
+        next: recheck-later
+        close: null
+        evidence: null
+      - id: sources-complete
+        label: "All sources hold data, at least 48 hours have passed, the licensed detections were reviewed and none fired: confirm with the user"
+        next: confirm-with-user
+        close: null
+        evidence: null
+
+  - id: recheck-later
+    question: >-
+      Have 48 hours passed since the flagged sign-in, and is the account still clean?
+    query: null
+    how_to_read: >-
+      Do not wait without containment: if you doubt the sign-in, contain per your playbook now
+      (revoke sessions, as in escalate-handover) rather than waiting for the clock; a held case is not
+      a safe case. Come back once 48 hours have passed since the flagged sign-in. If 48 hours have
+      already passed and the only reason you are here is a licence gap, recheck once now, record the
+      gap, and continue. Then rerun the replay and mailbox checks
+      (q02, q03) for the time since your first look, look again at the audit log for security-info
+      changes, and review the user's risk detections again, including Attacker in the Middle and
+      Anomalous token where licensed. If a detection is not licensed or enabled, write that gap into
+      the case: it stays a gap, it does not become a clean result.
+    may_mislead: >-
+      A quiet 48 hours is still absence of evidence, not proof: a detection you do not have licensed
+      never fires (derived from documentation, not verified), and an attacker holding a forwarding rule or a registered method does not need to
+      sign in again to keep benefiting. Microsoft documents that offline detections take up to 48
+      hours to surface (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types);
+      it does not promise that every compromise produces one.
+    verify_with: >-
+      The user's risk detections and risk history in Entra ID Protection, other alerts for the user in
+      Defender or Sentinel, fresh results of q02 and q03, and the audit log for security-info changes
+      since your first look.
+    outcomes:
+      - id: still-clean
+        label: "48 hours passed, rechecks clean, licence gaps written into the case: confirm with the user"
+        next: confirm-with-user
+        close: null
+        evidence: null
+      - id: new-detection-or-activity
+        label: "A new detection, new IP, rule or method change appeared during the wait"
+        next: escalate-handover
+        close: null
+        evidence: null
+
+  - id: confirm-with-user
+    question: >-
+      Does the user, reached out of band, confirm the flagged sign-in, explain it with a record, and
+      rule out having followed a link to sign in?
+    query: null
+    how_to_read: >-
+      Call the user on a number from the HR directory, not one taken from mail or the alert. Ask
+      where they were and on which device at the flagged time, whether they use a VPN or were
+      travelling, and, separately, whether shortly before they followed a link or code from any
+      channel and signed in on the page it opened: an email, a Teams or other chat message, an SMS, a
+      QR code, or a shared-document notification. In an AiTM attack the user really did sign in, so
+      "yes, that was me" is expected from a victim too; what matters is how they got to the sign-in
+      page. Check the answer against the logs you have for each channel: a message trace for mail,
+      and Teams or SharePoint link-click or sharing logs where your tenant collects them. SMS and QR
+      codes on a personal phone usually leave no log you can see; record those channels as covered by
+      the user's statement only.
+    may_mislead: >-
+      A confirmation by email or chat can come from the attacker if the mailbox or Teams session is
+      already taken over. Users confirm by habit ("yes, that was probably me") without checking the
+      time or place, many do not know whether their company VPN exits in another country, and few
+      remember clicking a lure. Ask about the specific time, place and link, not "was this you?".
+    verify_with: >-
+      Message trace for the user's inbox around the sign-in time (shared-document notices, links to
+      unfamiliar domains), Teams and SharePoint link-click or sharing logs where collected, travel or
+      leave records, the VPN or proxy logs for the user's device, and
+      their manager if the user cannot be reached.
+    outcomes:
+      - id: confirmed-benign
+        label: "Trip, VPN or device confirmed with a record, no link or code followed on any channel, and the available channel logs are clean"
+        next: null
+        close: benign
+        evidence: >-
+          Record all of the following: the user's confirmation by phone on a directory number, with
+          date and who called; the trip, VPN exit or device they named and the record that backs it
+          (booking, VPN log, device inventory) matching the flagged IP's country, provider and time;
+          the user's statement that they did not open a link from an email or message, a Teams or
+          other chat, an SMS or a shared-document notification, or scan a QR code, and sign in on the
+          page it opened; a message trace that shows no suspicious mail or link to the user in the
+          hour before the sign-in; Teams and SharePoint link-click or sharing logs checked where your
+          tenant collects them, and each channel you could not check (for example SMS or QR codes on
+          a personal phone) listed by name as not checked, covered by the user's statement only; q02
+          shows no new IP after the flagged sign-in, or each new IP has a matching record; q03 shows
+          no inbox rule created or changed from an unfamiliar IP; the Entra audit log shows no
+          security-info change the user does not recognise; the sign-in tables, OfficeActivity and
+          AuditLogs were confirmed to hold data for this user and window; at least 48 hours have
+          elapsed since the flagged sign-in, with the elapsed hours written in the case; there is no
+          shortcut: if you cannot wait, do not close benign, hand over through escalate-handover with
+          'offline detections: not checked'; the licensed risk detections, including Attacker in the
+          Middle and Anomalous token where available, were reviewed with none found, remembering that
+          their absence alone proves nothing; and any detection that is not licensed or enabled is
+          listed by name as a gap.
+      - id: lure-not-ruled-out
+        label: "The user confirms the sign-in but followed a link or code, is unsure, or a channel log shows a lure"
+        next: escalate-handover
+        close: null
+        evidence: null
+
+  - id: escalate-handover
+    question: >-
+      What do you contain, and what do you hand over to incident response?
+    query: null
+    how_to_read: >-
+      Some routes reach this step early (the user admits a link, an unexplained IP, a suspicious rule,
+      a data gap or detection, a lure not ruled out) and skip later checks. Before handing over, if
+      the mailbox-rule check (q03) or the MFA-method audit check was not done on your route, run it
+      now, or hand it over explicitly marked "not checked". Hand over a list with "checked" or "not
+      checked" next to each item, and the finding for each checked one: the user; the flagged
+      sign-in (time, IP, country, user agent); sign-in history (q01) with every new IP; replay check
+      (q02) with times, sign-in table and user agent per new IP; inbox rule check (q03) with time,
+      ClientIP, forward target, actions and rule name; MFA-method audit check with time, initiating
+      IP and method; other risk detections reviewed; the user's statement and when it was taken;
+      and which data sources were missing or incomplete. Contain according to your playbook, in agreement with incident response. Microsoft's token theft
+      playbook lists revoking tokens, resetting passwords, disabling added credentials and devices,
+      and disabling suspicious email rules as remediation steps
+      (source: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft).
+    may_mislead: >-
+      Do not rely on a password reset alone; revoke sessions as well. Even after revocation, Microsoft
+      documents that apps using access tokens keep access until the token expires and existing
+      browser sessions end when their session token expires
+      (source: https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access), so
+      expect activity to taper off rather than stop at once. Removing the inbox rule before recording
+      it destroys evidence, so export rule details first. Relay and VPS IPs change often, so an IP
+      block is a speed bump, not containment. The mailbox may already have been read or used to send
+      phishing internally: containment is not the end of the investigation.
+    verify_with: >-
+      After containment: new sign-ins for the user only from expected IPs and devices, no further
+      activity from the attacker IPs, the rule and unknown methods gone, and message trace for mail
+      sent from or forwarded by the mailbox since the flagged sign-in.
+    outcomes:
+      - id: escalated
+        label: "Handed over to incident response with each item above marked checked or not checked"
+        next: null
+        close: escalate
+        evidence: null

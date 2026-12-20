@@ -1,0 +1,26 @@
+id: q02_replay_signals
+title: Which new IPs appeared in the last 7 days, and with what client?
+why: >-
+  After the first unfamiliar sign-in, token replay shows up as further activity from addresses the user
+  never used before, often from a scripted client. This query keeps only sign-ins in the last 7 days
+  from IPs that do not appear earlier in the 30-day window, across both interactive and non-interactive
+  tables.
+how_to_read: >-
+  Read the rows in time order, then the UserAgent and Source columns. A non-interactive row from a
+  library user agent such as python-requests, minutes after an interactive sign-in from a different new
+  address, suggests a stolen session token being replayed rather than a person at a browser. Compare
+  the countries of consecutive rows and the gap between them. ResultType 0 means success; other values
+  are error codes (meanings derived from documentation, not verified).
+may_mislead: >-
+  ResultType meanings here are derived from documentation, not verified, and a success only means the
+  token was issued or accepted, not who used it. VPN reconnects, split tunnelling and mobile carrier
+  addresses produce country jumps for honest users, and legitimate automation and new devices also
+  produce unfamiliar IPs and unusual user agents. A replay that comes from an IP already seen earlier
+  in the window will not appear, and a proxy in the user's own country shows no country jump.
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. Non-interactive sign-ins are often not collected by
+  default, and some tenants split or rename these tables. Tune the 7-day and 30-day windows to your
+  baseline length.
+expects:
+  tag: aitm_replay
+  min_rows: 1

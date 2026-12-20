@@ -1,0 +1,36 @@
+---
+import Layout from "../layouts/Layout.astro";
+import trees from "../data/trees.json";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Layout title="Cloud IR Runbook: investigate alerts with fixed queries">
+  <aside class="disclaimer" role="note">
+    <strong>Ingestion differs per company; the queries here must be adapted to your own log sources.</strong>
+    Table names, columns, retention and what is ingested at all vary between organisations. Read every query
+    and its adaptation note before you run anything similar in your own environment.
+  </aside>
+
+  <h1>Cloud IR Runbook</h1>
+  <p class="lead">
+    A free, open-source runbook that teaches SOC analysts how to investigate a cloud identity alert as a
+    decision tree: ask a question, run a fixed query, read the result, decide the next step.
+  </p>
+
+  <h2>How this site works</h2>
+  <ul class="plain">
+    <li><strong>Free and static.</strong> No account, no Microsoft tenant, no tracking. It works offline once loaded.</li>
+    <li><strong>It runs nothing.</strong> The Run button shows a result that was recorded earlier from a real KQL engine; no query is executed in your browser and you cannot type your own.</li>
+    <li><strong>Synthetic logs.</strong> Every row comes from a fictional tenant (contoso.com) with invented users and documentation-range IP addresses. No real customer data is involved.</li>
+    <li><strong>Copy, then adapt.</strong> Each query has a Copy KQL button; adapt it to your own workspace and log sources.</li>
+  </ul>
+
+  <h2>Alerts</h2>
+  <ul class="cards">
+    {(trees as any[]).map((t) => (
+      <li>
+        <a href={`${base}/alerts/${t.alert}`}>{t.title}</a>
+        <p>Microsoft Entra ID Protection alert. A decision tree of {t.nodes.length} steps ending in escalation or a benign close backed by evidence.</p>
+      </li>
+    ))}
+  </ul>
+</Layout>

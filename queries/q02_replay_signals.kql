@@ -1,0 +1,17 @@
+let anchor = datetime(2026-12-03);
+let signins = union withsource=Source SigninLogs, AADNonInteractiveUserSignInLogs
+    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where TimeGenerated > anchor - 30d
+    | project TimeGenerated, UserPrincipalName, IPAddress, Location, UserAgent, AppDisplayName,
+        ResultType, Source
+        , TestScenario // @synthetic
+    ;
+let established = signins
+    | where TimeGenerated < anchor - 7d
+    | distinct IPAddress;
+signins
+| where TimeGenerated >= anchor - 7d
+| where IPAddress !in (established)
+| project TimeGenerated, Source, IPAddress, Location, UserAgent, AppDisplayName, ResultType
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

@@ -1,0 +1,14 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "UserId",
+      "type": "string"
+    }
+  ],
+  "rows": [],
+  "rowCount": 0
+}

@@ -1,0 +1,62 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "UserAgent",
+      "type": "string"
+    },
+    {
+      "name": "AppDisplayName",
+      "type": "string"
+    },
+    {
+      "name": "ResultType",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-30T16:20:11Z",
+      "SigninLogs",
+      "203.0.113.77",
+      "NL",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537 (KHTML, like Gecko) Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length Chrome/119 Safari/537 SyntheticBrowser/1 extra-token-for-length",
+      "Office 365 Exchange Online",
+      "0"
+    ],
+    [
+      "2026-11-30T16:33:17Z",
+      "AADNonInteractiveUserSignInLogs",
+      "192.0.2.88",
+      "RO",
+      "python-requests/2.31.0",
+      "Office 365, Exchange\nOnline",
+      "0"
+    ],
+    [
+      "2026-11-30T16:41:05Z",
+      "AADNonInteractiveUserSignInLogs",
+      "192.0.2.88",
+      "RO",
+      "<b>x</b> & \"q\"",
+      "Microsoft Graph",
+      null
+    ]
+  ],
+  "rowCount": 3
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Install: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=python3; fi
+"$PY" -m pipeline guard || { echo "pre-commit: guard found real-looking data; commit blocked" >&2; exit 1; }

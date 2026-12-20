@@ -1,0 +1,37 @@
+---
+import "../styles/global.css";
+import meta from "../data/meta.json";
+interface Props { title: string }
+const { title } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <script is:inline>document.documentElement.classList.add("js");</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href={`${base}/`}>Cloud IR Runbook</a>
+      <span class="tag">free · static · runs nothing</span>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>
+        All logs on this site are <strong>synthetic</strong>: a fictional tenant (contoso.com, tenant ID
+        00000000-1111-2222-3333-444444444444) with invented users and documentation-range IP addresses.
+        Query results are pre-recorded; nothing here connects to a real environment.
+      </p>
+      <p>
+        Code: MIT licence. Runbook content: CC BY 4.0.
+        {meta.fixtures && <strong class="fixture"> · fixture data (test build, not real recorded results)</strong>}
+      </p>
+    </footer>
+  </body>
+</html>

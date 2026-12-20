@@ -1,0 +1,8 @@
+let anchor = datetime(2026-12-03);
+OfficeActivity
+| where UserId == "carol.nguyen@contoso.com"
+| where TimeGenerated > anchor - 30d
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| project TimeGenerated, UserId, Operation, ClientIP, Workload, ResultStatus, Parameters
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

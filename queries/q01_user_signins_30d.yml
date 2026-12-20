@@ -1,0 +1,28 @@
+id: q01_user_signins_30d
+title: Where has this user signed in from over the last 30 days?
+why: >-
+  Builds the baseline for the "unfamiliar sign-in properties" alert. It lists every source IP, country
+  and city the user signed in from, across interactive and non-interactive sign-in logs, so you can see
+  at a glance which locations are routine and which one is new.
+how_to_read: >-
+  Each row is one IP, country (Location) and city in one sign-in table (Source), with the number of
+  sign-ins and the first and last time it was seen. Rows with a high SignIns count and an early
+  FirstSeen are the user's normal places. Look for an IP with a handful of sign-ins, a FirstSeen close
+  to the alert time, and a country or city the user has never used before, then compare it with the IP
+  named in the alert. Single-row IPs that appear minutes after the flagged one deserve the same
+  attention.
+may_mislead: >-
+  Travel, a new VPN, a mobile carrier or an ISP address change all create new IPs without any
+  compromise, and a short baseline makes everything look new. City values can jitter, so one address
+  can appear in several cities; that sign-in log locations come from an IP lookup is derived from
+  documentation, not verified (Microsoft documents it for risk detections). An attacker using a proxy in the user's
+  usual country will blend into a familiar-looking row, and an older one-off row from the same country
+  as the flagged IP does not make the flagged IP familiar. This query does not show the network owner
+  (hosting provider or ISP); look the IP up separately.
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. Check that both sign-in tables are connected, that
+  retention covers 30 days, and that your workspace uses the same column names. The recorded run uses
+  a fixed anchor date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: aitm_phish_click
+  min_rows: 1

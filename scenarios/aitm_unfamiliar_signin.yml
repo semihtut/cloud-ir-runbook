@@ -1,0 +1,220 @@
+# Synthetic scenario: AiTM token replay against a finance user. result_type/operation values
+# are derived from documentation, not verified.
+name: aitm_unfamiliar_signin
+seed: 1
+window_days: 30
+steps:
+  - kind: signin
+    at_minutes: 540
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 4863
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 9186
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 13509
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 17832
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 22155
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 26478
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 30801
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 35124
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: noninteractive
+    at_minutes: 3425
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 4920
+    user: bob.keller@contoso.com
+    ip: 198.51.100.31
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 7810
+    user: alice.martin@contoso.com
+    ip: 203.0.113.40
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: audit
+    at_minutes: 12220
+    user: admin.jordan@contoso.com
+    ip: 192.0.2.15
+    operation: Add member to role
+    tag: baseline_admin_change
+    extra:
+      target: erin.walsh@contoso.com
+  - kind: office
+    at_minutes: 15120
+    user: dan.ortega@contoso.com
+    ip: 198.51.100.52
+    operation: MailItemsAccessed
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 39380
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+  - kind: signin
+    at_minutes: 39500
+    user: carol.nguyen@contoso.com
+    ip: 203.0.113.77
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    tag: aitm_phish_click
+    extra:
+      location: NL
+      city: Amsterdam
+      asn_hint: hosting-provider
+      note: proxy-relayed sign-in after credential and MFA relay
+  - kind: noninteractive
+    at_minutes: 39506
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    app: Office365
+    user_agent: "python-requests/2.31.0"
+    tag: aitm_replay
+    extra:
+      location: RO
+      city: Bucharest
+      asn_hint: vps-hosting
+  - kind: signin
+    at_minutes: 39520
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    app: Office365
+    user_agent: "python-requests/2.31.0"
+    tag: aitm_replay
+    extra:
+      location: RO
+      city: Bucharest
+      asn_hint: vps-hosting
+  - kind: office
+    at_minutes: 39535
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    operation: New-InboxRule
+    tag: aitm_inbox_rule
+    extra:
+      location: RO
+      city: Bucharest
+      asn_hint: vps-hosting
+      unverified: true
+      Parameters: ForwardTo=archive.box@contoso.com; DeleteMessage=True; Name=..
+  - kind: audit
+    at_minutes: 39550
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    operation: User registered security info
+    tag: aitm_persistence
+    extra:
+      location: RO
+      city: Bucharest
+      asn_hint: vps-hosting
+      method: Authenticator app (new)
+  - kind: signin
+    at_minutes: 42280
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress

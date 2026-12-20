@@ -1,0 +1,92 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      kustainer:
+        image: mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest
+        env:
+          ACCEPT_EULA: "Y"
+        ports:
+          - 8080:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Unit tests (no Kustainer)
+        run: pytest -q -m "not kustainer"
+
+      - name: Repo guard (fictional identity only)
+        run: python -m pipeline guard
+
+      - name: Validate runbook contract
+        run: python -m pipeline contract runbook/*/tree.yml
+
+      - name: Generate synthetic logs
+        run: python -m pipeline generate scenarios/aitm_unfamiliar_signin.yml out/logs
+
+      # record waits for the Kustainer service itself (wait_for_kustainer polls the endpoint).
+      - name: Record query results from Kustainer
+        run: python -m pipeline record out/logs out/results
+
+      - name: Integration tests (must not skip)
+        run: pytest -q -m kustainer
+        env:
+          REQUIRE_KUSTAINER: "1"
+
+      - name: Export query metadata
+        run: python -m pipeline export-queries out/queries.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        run: npm --prefix site ci
+
+      - name: Build site from recorded results
+        run: npm --prefix site run build
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}
+
+      - name: Site unit tests
+        run: npm --prefix site test
+
+      - name: Site dist tests
+        run: npm --prefix site run test:dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
