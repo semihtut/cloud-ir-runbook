@@ -16,7 +16,9 @@ ALLOWED_DOMAINS = (TENANT_DOMAIN, "microsoft.com", "microsoftonline.com", "learn
 SKIP_DIRS = {".git", "node_modules", "dist", ".venv", "__pycache__", ".pytest_cache", ".superpowers"}
 SKIP_PREFIXES = ("docs/superpowers/",)
 SKIP_FILES = {"guard/denylist.sha256", "guard/denylist.local.sha256", "tests/test_guard.py",
-              "site/package-lock.json"}
+              "site/package-lock.json",
+              # hand-written list of public third-party links (github.com, kqlquery.com, ...)
+              "docs/RESOURCES.md"}
 DENYLIST_PATH = "guard/denylist.sha256"
 LOCAL_DENYLIST_PATH = "guard/denylist.local.sha256"
 
