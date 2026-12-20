@@ -35,6 +35,7 @@ The live site will be the GitHub Pages of this repository once Pages is enabled 
 
 More: maintenance, guard and denylist in `docs/MAINTAINING.md`; build harness (roles, bounded review loop, how to
 add an alert) in `docs/HARNESS.md`.
+Community reading and reuse terms of third-party sources: `docs/RESOURCES.md`.
 
 ## Licenses
 
