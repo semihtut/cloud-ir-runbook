@@ -130,11 +130,23 @@ test("no external resources; links only to Microsoft docs", () => {
   for (const f of htmlFiles()) {
     const html = readFileSync(f, "utf8");
     for (const m of html.matchAll(/\b(?:src|href)="(https?:\/\/[^"]+)"/g)) {
-      assert.match(m[1], /^https:\/\/learn\.microsoft\.com\//, `${f}: ${m[1]}`);
+      const external = /^https:\/\/(github\.com\/Bert-JanP\/|kqlquery\.com\/|bert-janpals\.com\/|www\.youtube\.com\/watch)/;
+      const ok = f.includes("resources") ? external.test(m[1]) : /^https:\/\/learn\.microsoft\.com\//.test(m[1]);
+      assert.ok(ok, `${f}: ${m[1]}`);
     }
     assert.ok(!/<script[^>]+src="https?:/.test(html), f);
     assert.ok(!/url\(\s*['"]?https?:/.test(html), f);
   }
+});
+
+test("resources page: every external link opens safely and licence is stated", () => {
+  const f = htmlFiles().find((x) => x.includes("resources"));
+  assert.ok(f, "resources page missing");
+  const html = readFileSync(f, "utf8");
+  const anchors = [...html.matchAll(/<a [^>]*href="https?:[^>]*>/g)].map((m) => m[0]);
+  assert.ok(anchors.length >= 10);
+  for (const a of anchors) assert.ok(a.includes('rel="noopener noreferrer"'), a);
+  assert.ok(html.includes("BSD 3-Clause") && html.includes("all rights"));
 });
 
 test("footer states synthetic logs and licences", () => {

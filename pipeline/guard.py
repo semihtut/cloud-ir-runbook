@@ -18,7 +18,7 @@ SKIP_PREFIXES = ("docs/superpowers/",)
 SKIP_FILES = {"guard/denylist.sha256", "guard/denylist.local.sha256", "tests/test_guard.py",
               "site/package-lock.json",
               # hand-written list of public third-party links (github.com, kqlquery.com, ...)
-              "docs/RESOURCES.md"}
+              "docs/RESOURCES.md", "site/src/pages/resources.astro"}
 DENYLIST_PATH = "guard/denylist.sha256"
 LOCAL_DENYLIST_PATH = "guard/denylist.local.sha256"
 
