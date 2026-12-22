@@ -1,0 +1,20 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DecisionTree from "../../components/DecisionTree.astro";
+import trees from "../../data/trees.json";
+export function getStaticPaths() {
+  return (trees as any[]).map((tree) => ({ params: { alert: tree.alert }, props: { tree } }));
+}
+const { tree } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Layout title={`${tree.title} | Cloud IR Runbook`}>
+  <p class="crumb"><a href={`${base}/`}>All alerts</a></p>
+  <aside class="disclaimer" role="note">
+    <strong>Ingestion differs per company; the queries here must be adapted to your own log sources.</strong>
+    Results below are pre-recorded on synthetic data.
+  </aside>
+  <h1>{tree.title}</h1>
+  <p class="lead">Answer each question from what you find; your choice decides the next step. Without JavaScript all steps are listed in order.</p>
+  <DecisionTree tree={tree} />
+</Layout>

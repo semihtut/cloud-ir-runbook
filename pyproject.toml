@@ -1,0 +1,19 @@
+[project]
+name = "cloud-ir-runbook"
+version = "0.1.0"
+description = "Cloud IR investigation runbook on deterministic synthetic logs"
+requires-python = ">=3.11"
+dependencies = ["PyYAML", "azure-kusto-data>=7,<8"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "kustainer: needs a running Kustainer endpoint (CI only; skipped when unreachable)",
+]

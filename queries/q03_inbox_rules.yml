@@ -1,0 +1,25 @@
+id: q03_inbox_rules
+title: Did the account create or change inbox rules?
+why: >-
+  Attackers who reach a mailbox often add a forwarding or delete rule to hide replies and exfiltrate
+  mail. This query lists inbox rule operations by the user from OfficeActivity. OfficeActivity
+  operation and Parameters values are derived from documentation, not verified against a live tenant.
+how_to_read: >-
+  Compare ClientIP with the unfamiliar addresses found earlier and check the time against the first
+  suspicious sign-in. In Parameters, look for forwarding (ForwardTo, RedirectTo) to an outside or
+  unknown address, rules that delete or move messages, and odd rule names such as "." or "..". A rule
+  created minutes after the unfamiliar sign-in, from the same IP as the replayed sign-ins, is a strong
+  signal. Parameter names and layout are derived from documentation, not verified.
+may_mislead: >-
+  Users and Outlook clients create harmless rules, so an inbox rule alone proves nothing; the link to
+  a suspicious IP and time is what matters. A forward target in your own domain still needs checking.
+  Operation names and the Parameters format vary with how the audit data is exported, so a real rule
+  may not match the three operation names used here, and an empty result can also mean mailbox
+  auditing is off or delayed.
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. OfficeActivity operation and Parameters values here
+  are derived from documentation, not verified; check the real values in your own tenant before relying
+  on this filter. The Exchange mailbox audit must be enabled for these events to exist.
+expects:
+  tag: aitm_inbox_rule
+  min_rows: 1

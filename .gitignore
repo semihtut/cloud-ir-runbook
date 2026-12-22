@@ -1,0 +1,12 @@
+.superpowers/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+out/
+site/dist/
+site/.astro/
+.pytest_cache/
+site/src/data/
+*.egg-info/
+guard/denylist.local.sha256

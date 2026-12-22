@@ -1,0 +1,74 @@
+---
+import { paragraphs } from "../lib/text";
+import { renderResult } from "../lib/render";
+interface Props {
+  nodeId: string;
+  query: {
+    id: string; title: string; why: string; how_to_read: string; may_mislead: string;
+    adapt_note: string; display_kql: string;
+  };
+  result: { columns: { name: string; type: string }[]; rows: unknown[][]; rowCount: number };
+}
+const { nodeId, query, result } = Astro.props;
+const uid = `${nodeId}-${query.id}`;
+---
+<section class="query" data-query-block aria-labelledby={`q-${uid}`}>
+  <h4 id={`q-${uid}`}>Query: {query.title}</h4>
+  <h5>Why this query</h5>
+  {paragraphs(query.why).map((p) => <p set:html={p} />)}
+  <pre class="kql" tabindex="0" data-kql><code>{query.display_kql}</code></pre>
+  <div class="actions">
+    <button type="button" class="btn primary js-only" data-run>Run</button>
+    <button type="button" class="btn js-only" data-copy>Copy KQL</button>
+    <span class="status js-only" role="status" aria-live="polite" data-status></span>
+  </div>
+  <p class="adapt"><strong>Adapt before use.</strong> {query.adapt_note}</p>
+  <div class="result is-collapsed" data-result set:html={renderResult(result, query.title)} />
+  <details class="reading">
+    <summary>How to read this result</summary>
+    {paragraphs(query.how_to_read).map((p) => <p set:html={p} />)}
+    <h5>Why this query may mislead you</h5>
+    {paragraphs(query.may_mislead).map((p) => <p set:html={p} />)}
+  </details>
+</section>
+
+<script>
+  const delay = () => 150 + Math.floor(Math.random() * 251);
+  document.addEventListener("click", async (e) => {
+    const target = e.target as HTMLElement;
+    const block = target.closest<HTMLElement>("[data-query-block]");
+    if (!block) return;
+    const status = block.querySelector<HTMLElement>("[data-status]")!;
+    if (target.closest("[data-run]")) {
+      const btn = target.closest<HTMLButtonElement>("[data-run]")!;
+      const result = block.querySelector<HTMLElement>("[data-result]")!;
+      if (btn.getAttribute("aria-disabled") === "true") return;
+      btn.setAttribute("aria-disabled", "true");
+      result.classList.add("is-collapsed");
+      status.textContent = "Running…";
+      await new Promise((r) => setTimeout(r, delay()));
+      result.classList.remove("is-collapsed");
+      status.textContent = result.querySelector(".result-head")?.textContent ?? "Done";
+      btn.removeAttribute("aria-disabled");
+      btn.textContent = "Run again";
+    } else if (target.closest("[data-copy]")) {
+      const code = block.querySelector<HTMLElement>("[data-kql] code")!;
+      const text = code.textContent ?? "";
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const sel = window.getSelection()!;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ok = document.execCommand("copy");
+        sel.removeAllRanges();
+      }
+      status.textContent = ok ? "KQL copied" : "Copy failed; select the query and copy it manually";
+      setTimeout(() => (status.textContent = ""), 2500);
+    }
+  });
+</script>

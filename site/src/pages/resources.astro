@@ -1,0 +1,84 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+interface Item { name: string; url: string; note: string }
+interface Group { title: string; intro?: string; items: Item[] }
+
+const repo = "https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/Azure%20Active%20Directory";
+const groups: Group[] = [
+  {
+    title: "Entra ID sign-in hunting queries",
+    intro: "Public KQL collection by Bert-Jan Pals (BSD 3-Clause). Read the query, then adapt it to your own tables.",
+    items: [
+      { name: "Potential AiTM phishing", url: `${repo}/PotentialAiTMPhishing.md`,
+        note: "Successful OfficeHome sign-ins with no device ID. Unmanaged and BYOD devices also have no device ID, so expect false positives." },
+      { name: "Device code sign-in from an unmanaged device", url: `${repo}/SuccessfulDeviceCodeAuthenticationUnmanagedDevice.md`,
+        note: "Device-code phishing. Exclude the Microsoft Authentication Broker app, which causes benign hits." },
+      { name: "Successful sign-in from a new country", url: `${repo}/SuccessfulSignInFromNewCountry.md`,
+        note: "Baseline is tenant-wide, so a country another user already uses is not flagged." },
+      { name: "New user agent used", url: `${repo}/NewUserAgentUsed.md`,
+        note: "Browser updates create new agents; many events from one new agent is the tell." },
+      { name: "New authentication app detected", url: `${repo}/NewAuthenticationAppDetected.md`,
+        note: "Matches on app display name, which can change." },
+    ],
+  },
+  {
+    title: "Triage tooling",
+    items: [
+      { name: "KustoHawk", url: "https://github.com/Bert-JanP/KustoHawk",
+        note: "PowerShell triage for Defender XDR and Sentinel. Runs a fixed list of identity queries for one user: alerts, risk events, AiTM, new country, mailbox rules, Graph permissions, Conditional Access changes. BSD 3-Clause." },
+      { name: "KustoHawk identity query list", url: "https://github.com/Bert-JanP/KustoHawk/blob/main/Resources/IdentityQueries.json",
+        note: "The ordered list of 22 identity triage queries." },
+      { name: "EntraTrace", url: "https://github.com/Bert-JanP/EntraTrace",
+        note: "Tracks and identifies offensive tooling aimed at Microsoft Entra ID." },
+      { name: "Sentinel-Automation", url: "https://github.com/Bert-JanP/Sentinel-Automation",
+        note: "Logic Apps, playbooks and workbooks for enrichment and incident analysis." },
+    ],
+  },
+  {
+    title: "Why one log source is never enough",
+    items: [
+      { name: "Unified audit log coverage gaps", url: "https://kqlquery.com/posts/unified-audit-logs-coverage-gaps/",
+        note: "OfficeActivity covers far less than Purview or CloudAppEvents, and no single source is complete. Relevant when you look for inbox rules." },
+      { name: "Detection engineering best practices, part 1", url: "https://kqlquery.com/posts/dxbp-part1/",
+        note: "Ingestion delay, the default join kind that silently drops matches, and case-sensitive joins." },
+      { name: "GraphAPIAuditEvents", url: "https://kqlquery.com/posts/graphapiauditevents/",
+        note: "Hunting Graph API activity after a sign-in." },
+    ],
+  },
+  {
+    title: "Talks",
+    items: [
+      { name: "The Kusto Approach to Unified Audit Log (KustoCon 2024)", url: "https://www.youtube.com/watch?v=CLYvovdlThk", note: "Recording." },
+      { name: "Automating Incident Response with the Power of Kusto (KustoCon 2025)", url: "https://www.youtube.com/watch?v=VCdIrZXothw", note: "Recording." },
+    ],
+  },
+];
+---
+<Layout title="Community resources | Cloud IR Runbook">
+  <h1>Community resources</h1>
+  <p class="lead">
+    Public work by other defenders that goes deeper than this runbook. Everything below is third-party content,
+    linked and described in our own words; it opens on another site. The tools and queries there were not tested by us.
+  </p>
+  <aside class="disclaimer" role="note">
+    <strong>Check the licence before you reuse anything.</strong> The repositories above are BSD 3-Clause, which
+    allows reuse if the copyright notice is kept. The blog posts have no stated licence, so treat them as all rights
+    reserved: read them, do not copy them.
+  </aside>
+  {groups.map((g) => (
+    <section>
+      <h2>{g.title}</h2>
+      {g.intro && <p>{g.intro}</p>}
+      <ul class="cards">
+        {g.items.map((i) => (
+          <li>
+            <a href={i.url} rel="noopener noreferrer">{i.name}</a>
+            <p>{i.note}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p>Credit: Bert-Jan Pals (<a href="https://bert-janpals.com/" rel="noopener noreferrer">bert-janpals.com</a>).</p>
+</Layout>
