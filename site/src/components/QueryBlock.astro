@@ -7,9 +7,10 @@ interface Props {
     id: string; title: string; why: string; how_to_read: string; may_mislead: string;
     adapt_note: string; display_kql: string;
   };
-  result: { columns: { name: string; type: string }[]; rows: unknown[][]; rowCount: number };
+  result?: { columns: { name: string; type: string }[]; rows: unknown[][]; rowCount: number };
+  copyOnly?: boolean;
 }
-const { nodeId, query, result } = Astro.props;
+const { nodeId, query, result, copyOnly = false } = Astro.props;
 const uid = `${nodeId}-${query.id}`;
 ---
 <section class="query" data-query-block aria-labelledby={`q-${uid}`}>
@@ -18,12 +19,12 @@ const uid = `${nodeId}-${query.id}`;
   {paragraphs(query.why).map((p) => <p set:html={p} />)}
   <pre class="kql" tabindex="0" data-kql><code>{query.display_kql}</code></pre>
   <div class="actions">
-    <button type="button" class="btn primary js-only" data-run>Run</button>
+    {!copyOnly && <button type="button" class="btn primary js-only" data-run>Run</button>}
     <button type="button" class="btn js-only" data-copy>Copy KQL</button>
     <span class="status js-only" role="status" aria-live="polite" data-status></span>
   </div>
   <p class="adapt"><strong>Adapt before use.</strong> {query.adapt_note}</p>
-  <div class="result is-collapsed" data-result set:html={renderResult(result, query.title)} />
+  {!copyOnly && result && <div class="result is-collapsed" data-result set:html={renderResult(result, query.title)} />}
   <details class="reading">
     <summary>How to read this result</summary>
     {paragraphs(query.how_to_read).map((p) => <p set:html={p} />)}
