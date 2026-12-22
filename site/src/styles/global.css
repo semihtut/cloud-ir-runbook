@@ -38,6 +38,8 @@ ul.plain { padding-left: 1.2rem; } ul.plain li { margin: .4rem 0; }
 .btn.outcome { text-align: left; width: 100%; font-weight: 500; }
 .status { color: var(--muted); font-size: .95rem; }
 .adapt { font-size: .92rem; color: var(--muted); }
+.inputs { margin: .25rem 0 .5rem; padding-left: 1.25rem; font-size: .95rem; }
+.inputs code { font-weight: 600; }
 .result-head { font-weight: 600; margin: .75rem 0 .25rem; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 table { border-collapse: collapse; width: 100%; font-size: .88rem; }

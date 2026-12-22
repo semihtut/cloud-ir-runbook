@@ -1,0 +1,71 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "OperationName",
+      "type": "string"
+    },
+    {
+      "name": "Result",
+      "type": "string"
+    },
+    {
+      "name": "Initiator",
+      "type": "string"
+    },
+    {
+      "name": "Target",
+      "type": "string"
+    },
+    {
+      "name": "InitiatorIP",
+      "type": "string"
+    },
+    {
+      "name": "IsAlertIP",
+      "type": "bool"
+    },
+    {
+      "name": "IPSeenBefore",
+      "type": "bool"
+    },
+    {
+      "name": "LoggedByService",
+      "type": "string"
+    },
+    {
+      "name": "AdditionalDetails",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-04T15:00:00Z",
+      "User registered security info",
+      "success",
+      "carol.nguyen@contoso.com",
+      "carol.nguyen@contoso.com",
+      "198.51.100.23",
+      false,
+      true,
+      "Authentication Methods",
+      "[{\"key\":\"method\",\"value\":\"Authenticator app\"}]"
+    ],
+    [
+      "2026-11-30T17:10:00Z",
+      "User registered security info",
+      "success",
+      "carol.nguyen@contoso.com",
+      "carol.nguyen@contoso.com",
+      "192.0.2.88",
+      false,
+      false,
+      "Authentication Methods",
+      "[{\"key\":\"method\",\"value\":\"Authenticator app (new)\"}]"
+    ]
+  ],
+  "rowCount": 2
+}

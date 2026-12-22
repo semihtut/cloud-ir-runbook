@@ -1,0 +1,299 @@
+{
+  "columns": [
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "AuthenticationProtocol",
+      "type": "string"
+    },
+    {
+      "name": "OperatingSystem",
+      "type": "string"
+    },
+    {
+      "name": "UserAgent",
+      "type": "string"
+    },
+    {
+      "name": "SignIns",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "Apps",
+      "type": "string"
+    },
+    {
+      "name": "RiskLevels",
+      "type": "string"
+    },
+    {
+      "name": "RiskStates",
+      "type": "string"
+    },
+    {
+      "name": "IPSeenBefore",
+      "type": "bool"
+    }
+  ],
+  "rows": [
+    [
+      "192.0.2.88",
+      "RO",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "",
+      "python-requests/2.31.0",
+      2,
+      "2026-11-30T16:26:00Z",
+      "2026-11-30T17:05:00Z",
+      "Office365, SharePoint Online",
+      "none",
+      "none",
+      false
+    ],
+    [
+      "192.0.2.88",
+      "RO",
+      "SigninLogs",
+      "none",
+      "",
+      "python-requests/2.31.0",
+      1,
+      "2026-11-30T16:40:00Z",
+      "2026-11-30T16:40:00Z",
+      "Office365",
+      "none",
+      "none",
+      false
+    ],
+    [
+      "203.0.113.77",
+      "NL",
+      "SigninLogs",
+      "none",
+      "",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36",
+      1,
+      "2026-11-30T16:20:00Z",
+      "2026-11-30T16:20:00Z",
+      "Office365",
+      "medium",
+      "atRisk",
+      false
+    ],
+    [
+      "192.0.2.113",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      22,
+      "2026-11-04T15:47:32Z",
+      "2026-12-02T13:39:23Z",
+      "Azure Portal, SharePoint Online, Office365, Teams, Outlook",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.137",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      21,
+      "2026-11-03T13:40:24Z",
+      "2026-12-02T10:34:34Z",
+      "Teams, SharePoint Online, Office365, Azure Portal, Outlook",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.90",
+      "DE",
+      "SigninLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      1,
+      "2026-12-02T08:31:00Z",
+      "2026-12-02T08:31:00Z",
+      "Office365",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.137",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      22,
+      "2026-11-03T10:45:43Z",
+      "2026-12-02T06:20:29Z",
+      "Teams, SharePoint Online, Azure Portal, Outlook, Office365",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.90",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      21,
+      "2026-11-03T14:54:03Z",
+      "2026-12-01T19:30:25Z",
+      "SharePoint Online, Outlook, Azure Portal, Office365, Teams",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.113",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      21,
+      "2026-11-03T15:09:27Z",
+      "2026-12-01T16:31:40Z",
+      "Azure Portal, SharePoint Online, Office365, Outlook, Teams",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.90",
+      "DE",
+      "AADNonInteractiveUserSignInLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      25,
+      "2026-11-06T06:42:10Z",
+      "2026-12-01T11:37:09Z",
+      "Office365, Teams, Outlook, SharePoint Online, Azure Portal",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.137",
+      "DE",
+      "SigninLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      5,
+      "2026-11-07T06:45:15Z",
+      "2026-11-27T09:12:02Z",
+      "Outlook, Office365",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.113",
+      "DE",
+      "SigninLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      3,
+      "2026-11-03T10:28:29Z",
+      "2026-11-26T06:49:40Z",
+      "SharePoint Online",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.90",
+      "DE",
+      "SigninLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      5,
+      "2026-11-03T13:31:23Z",
+      "2026-11-23T15:51:36Z",
+      "SharePoint Online, Azure Portal, Outlook, Office365",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "198.51.100.23",
+      "US",
+      "SigninLogs",
+      "deviceCode",
+      "",
+      "python/3.11 azure-cli/2.55.0",
+      1,
+      "2026-11-16T19:00:00Z",
+      "2026-11-16T19:00:00Z",
+      "Microsoft Azure CLI",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.137",
+      "DE",
+      "SigninLogs",
+      "none",
+      "Android",
+      "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+      2,
+      "2026-11-05T06:33:16Z",
+      "2026-11-12T07:13:40Z",
+      "Outlook",
+      "none",
+      "none",
+      true
+    ],
+    [
+      "192.0.2.113",
+      "DE",
+      "SigninLogs",
+      "none",
+      "iOS",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      1,
+      "2026-11-10T07:50:13Z",
+      "2026-11-10T07:50:13Z",
+      "Teams",
+      "none",
+      "none",
+      true
+    ]
+  ],
+  "rowCount": 16
+}

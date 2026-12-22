@@ -50,7 +50,7 @@ try {
 
   await p.goto(url);
   assert.equal(await p.locator(".step.current").count(), 1);
-  await walk(["noted"]);
+  await walk(["entities-noted", "noted"]);
 
   // Run: Running… then header, focus kept on the button
   const run = p.locator(".step.current [data-run]");
@@ -70,16 +70,16 @@ try {
 
   // benign close, back, restart
   await walk(["flagged-ip-established", "known-device", "no-other-ips", "no-suspicious-rule",
-    "no-unexplained-method", "sources-complete", "confirmed-benign"]);
+    "no-unexplained-method", "no-unexplained-consent", "device-explained", "sources-complete", "confirmed-benign"]);
   assert.match(await p.locator("#closing.benign").innerText(), /Closed as benign[\s\S]*Evidence:/);
   await p.locator("#back").click();
   assert.equal(await p.locator(".step.current").getAttribute("data-node"), "confirm-with-user");
   await p.locator("#restart").click();
-  assert.equal(await p.locator(".step.current").getAttribute("data-node"), "triage");
+  assert.equal(await p.locator(".step.current").getAttribute("data-node"), "alert-entities");
   assert.equal(await p.locator("#trail li").count(), 0);
 
   // escalate close
-  await walk(["noted", "flagged-ip-new", "user-entered-creds-from-link", "escalated"]);
+  await walk(["entities-noted", "noted", "flagged-ip-new", "only-this-user", "user-entered-creds-from-link", "escalated"]);
   assert.match(await p.locator("#closing.escalate").innerText(), /Escalate/);
   assert.deepEqual(errors, []);
   console.log("e2e passed");
