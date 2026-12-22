@@ -149,6 +149,19 @@ test("resources page: every external link opens safely and licence is stated", (
   assert.ok(html.includes("BSD 3-Clause") && html.includes("all rights"));
 });
 
+test("query library lists every query as copy-only KQL", () => {
+  const html = read("queries/index.html");
+  const queries = Object.values(data("queries.json"));
+  assert.ok(queries.length >= 3);
+  for (const q of queries) {
+    assert.ok(html.includes(`Query: ${q.title.replace(/&/g, "&#38;")}`) || html.includes(q.title), q.id);
+  }
+  assert.equal((html.match(/<pre[^>]*data-kql/g) ?? []).length, queries.length);
+  assert.equal((html.match(/<button[^>]*data-copy/g) ?? []).length, queries.length);
+  assert.ok(!/<button[^>]*data-run/.test(html) && !/<div[^>]*data-result/.test(html));
+  assert.ok(html.includes("adapt"));
+});
+
 test("footer states synthetic logs and licences", () => {
   const html = read("index.html");
   assert.ok(html.includes("MIT"));
