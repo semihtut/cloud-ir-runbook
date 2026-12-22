@@ -10,6 +10,9 @@ pre-recorded results.
 - Query results are recorded from a real KQL engine, never hand-written.
 - Log ingestion differs per company. Queries need to be adapted to your own
   table and column setup before you use them.
+- Every query starts from the facts an alert gives you (the user, the IP
+  address and the session ID) in a marked input block, and says why it pivots
+  on that entity and what its result cannot prove.
 
 ## How it works
 
