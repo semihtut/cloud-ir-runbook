@@ -7,10 +7,10 @@ let correlation_id = "03885c57-87e0-5f16-ac55-cac496df0f2e";
 let anchor = datetime(2026-12-03);
 union withsource=Source SigninLogs, AADNonInteractiveUserSignInLogs
 | where TimeGenerated > anchor - 30d
-| where (isnotempty(session_id) and SessionId == session_id)
-    or (isnotempty(correlation_id) and CorrelationId == correlation_id)
-| extend MatchedOn = case(SessionId == session_id and CorrelationId == correlation_id, "both",
-    SessionId == session_id, "SessionId", "CorrelationId")
+| extend SessionMatch = isnotempty(session_id) and SessionId == session_id,
+    CorrelationMatch = isnotempty(correlation_id) and CorrelationId == correlation_id
+| where SessionMatch or CorrelationMatch
+| extend MatchedOn = case(SessionMatch and CorrelationMatch, "both", SessionMatch, "SessionId", "CorrelationId")
 | project TimeGenerated, Source, MatchedOn, UserPrincipalName, IPAddress, Location, UserAgent,
     AppDisplayName, ResourceDisplayName, ResultType, IncomingTokenType, CorrelationId
     , _tag = TestScenario // @synthetic
