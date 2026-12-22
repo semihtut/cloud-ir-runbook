@@ -56,6 +56,8 @@ _ERRORS = {
     "50173": "The provided grant has expired due to it being revoked; a fresh authentication is required.",
     "700082": "The refresh token has expired due to inactivity.",
 }
+# Scenario-only failure: a wrong password typed into the relay page (derived from documentation, not verified).
+_ERRORS["50126"] = "Error validating credentials due to invalid username or password."
 _INTERACTIVE_ERRORS = ("70043", "70044", "50173")
 _NONINTERACTIVE_ERRORS = ("700082", "50173", "70043")
 _ERROR_RATE = 0.03
@@ -66,6 +68,18 @@ _AUDIT_OPS = [
     ("Update user", "UserManagement"),
     ("Add member to group", "GroupManagement"),
 ]
+# Activity names and services follow the Entra audit activity reference; the InitiatedBy and
+# TargetResources JSON shapes below are derived from documentation, not verified.
+_SECURITY_INFO_OPS = {
+    "User registered security info", "User changed default security info", "User deleted security info",
+    "User updated security info", "User registered all required security info",
+    "Admin registered security info", "Admin updated security info", "Admin deleted security info",
+}
+_CONSENT_OPS = {"Consent to application", "Add delegated permission grant",
+                "Add app role assignment to service principal"}
+# Browsers and Outlook on managed laptops carry a device ID; personal phones (iPhone, Android) do not.
+_MANAGED_UA = {0, 1, 2, 4}
+
 _OFFICE_OPS = [
     ("MailItemsAccessed", "Exchange"), ("FileAccessed", "SharePoint"),
     ("FileModified", "SharePoint"), ("MessageSent", "Exchange"),
@@ -92,6 +106,11 @@ def _ip_pools(rng: random.Random) -> dict[str, list[str]]:
     return {u.upn: [free.pop() for _ in range(rng.randint(2, 3))] for u in USERS}
 
 
+def _device_id(user: User, ua_idx: int) -> str:
+    """Stable per-user, per-client device ID (no rng use, so baseline randomness is unchanged)."""
+    return str(uuid.uuid5(_NS, f"device:{user.upn}:{ua_idx}")) if ua_idx in _MANAGED_UA else ""
+
+
 def _signin_row(ids: _Ids, rng: random.Random, user: User, t: datetime, ip: str, country: str,
                 city: str, interactive: bool, app: str, ua_idx: int, result: str) -> dict[str, str]:
     table = "SigninLogs" if interactive else "AADNonInteractiveUserSignInLogs"
@@ -105,7 +124,7 @@ def _signin_row(ids: _Ids, rng: random.Random, user: User, t: datetime, ip: str,
         "IPAddress": ip, "Location": country,
         "LocationDetails": json.dumps({"city": city, "state": "", "countryOrRegion": country,
                                        "geoCoordinates": {}}, separators=(",", ":")),
-        "DeviceDetail": json.dumps({"deviceId": "", "operatingSystem": _OS[ua_idx],
+        "DeviceDetail": json.dumps({"deviceId": _device_id(user, ua_idx), "operatingSystem": _OS[ua_idx],
                                     "browser": _BROWSERS[ua_idx]}, separators=(",", ":")),
         "UserAgent": _UAS[ua_idx],
         "ClientAppUsed": "Browser" if interactive else "Mobile Apps and Desktop clients",
@@ -116,7 +135,7 @@ def _signin_row(ids: _Ids, rng: random.Random, user: User, t: datetime, ip: str,
                                                       separators=(",", ":")),
         "IncomingTokenType": "none" if interactive else "primaryRefreshToken",
         "SessionId": ids.guid(), "UniqueTokenIdentifier": ids.guid(),
-        "RiskLevelDuringSignIn": "none", "RiskState": "none",
+        "AuthenticationProtocol": "none", "RiskLevelDuringSignIn": "none", "RiskState": "none",
         "Category": "SignInLogs" if interactive else "NonInteractiveUserSignInLogs",
         "OperationName": "Sign-in activity", "Type": table, "TestScenario": BASELINE,
     }
@@ -126,7 +145,7 @@ def _audit_row(ids: _Ids, user: User, t: datetime, op: str, cat: str) -> dict[st
     return {
         "TimeGenerated": _ts(t), "TenantId": TENANT_ID, "Id": ids.guid(), "CorrelationId": ids.guid(),
         "OperationName": op, "Category": cat, "Result": "success", "ResultReason": "",
-        "LoggedByService": "Core Directory",
+        "LoggedByService": "Authentication Methods" if op in _SECURITY_INFO_OPS else "Core Directory",
         "InitiatedBy": json.dumps({"user": {"id": user.user_id, "userPrincipalName": user.upn}},
                                   separators=(",", ":")),
         "TargetResources": json.dumps([{"id": user.user_id, "type": "User",
@@ -149,7 +168,7 @@ def _office_row(ids: _Ids, rng: random.Random, user: User, t: datetime, ip: str,
 
 
 _OFFICE_WORKLOAD = dict(_OFFICE_OPS)
-_AUDIT_CATEGORY = {"Add member to role": "RoleManagement"}
+_AUDIT_CATEGORY = {"Add member to role": "RoleManagement", **{op: "ApplicationManagement" for op in _CONSENT_OPS}}
 
 
 def _parameters(raw: str) -> str:
@@ -175,8 +194,15 @@ def _inject(step: Step, ids: _Ids, rng: random.Random, tables: dict[str, list[di
             row["ResourceDisplayName"] = app
         if step.user_agent:
             row["UserAgent"] = step.user_agent
-            row["DeviceDetail"] = json.dumps({"deviceId": "", "operatingSystem": "", "browser": ""},
-                                             separators=(",", ":"))
+            row["DeviceDetail"] = json.dumps({"deviceId": str(extra.get("device_id", "")),
+                                              "operatingSystem": str(extra.get("os", "")),
+                                              "browser": str(extra.get("browser", ""))}, separators=(",", ":"))
+        # Session chain: steps that share a session_id / correlation_id carry the same values.
+        for key, col in (("session_id", "SessionId"), ("correlation_id", "CorrelationId"),
+                         ("auth_protocol", "AuthenticationProtocol"), ("risk_level", "RiskLevelDuringSignIn"),
+                         ("risk_state", "RiskState")):
+            if key in extra:
+                row[col] = str(extra[key])
         if step.result_type:
             row["ResultType"] = str(step.result_type)
             row["ResultDescription"] = _ERRORS.get(str(step.result_type), "")
@@ -190,6 +216,13 @@ def _inject(step: Step, ids: _Ids, rng: random.Random, tables: dict[str, list[di
         if "target" in extra:
             row["TargetResources"] = json.dumps([{"type": "User", "userPrincipalName": extra["target"]}],
                                                 separators=(",", ":"))
+        if "app_name" in extra:
+            row["TargetResources"] = json.dumps([{
+                "id": str(uuid.uuid5(_NS, f"app:{extra['app_name']}")), "type": "ServicePrincipal",
+                "displayName": str(extra["app_name"]),
+                "modifiedProperties": [{"displayName": "ConsentAction.Permissions",
+                                        "newValue": str(extra.get("permissions", ""))}],
+            }], separators=(",", ":"))
         if "method" in extra:
             row["AdditionalDetails"] = json.dumps([{"key": "method", "value": str(extra["method"])}],
                                                   separators=(",", ":"))

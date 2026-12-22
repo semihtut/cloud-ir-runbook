@@ -15,7 +15,7 @@ SIGNIN_COLUMNS = [
     "IPAddress", "Location", "LocationDetails", "DeviceDetail", "UserAgent", "ClientAppUsed",
     "IsInteractive", "ConditionalAccessStatus", "AuthenticationRequirement",
     "AuthenticationProcessingDetails", "IncomingTokenType", "SessionId", "UniqueTokenIdentifier",
-    "RiskLevelDuringSignIn", "RiskState", "Category", "OperationName", "Type", "TestScenario",
+    "AuthenticationProtocol", "RiskLevelDuringSignIn", "RiskState", "Category", "OperationName", "Type", "TestScenario",
 ]
 
 AUDIT_COLUMNS = [
