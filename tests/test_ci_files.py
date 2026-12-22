@@ -68,7 +68,7 @@ def test_deploy_job():
     assert "refs/heads/main" in cond and "pull_request" in cond and "!=" in cond
     assert deploy["permissions"] == {"pages": "write", "id-token": "write"}
     assert deploy["environment"]["name"] == "github-pages"
-    assert any("deploy-pages@v4" in (s.get("uses") or "") for s in deploy["steps"])
+    assert any("actions/deploy-pages@" in (s.get("uses") or "") for s in deploy["steps"])
 
 
 def test_site_build_uses_site_base_and_never_fixtures():
