@@ -65,7 +65,8 @@ def _cmd_export_queries(args: argparse.Namespace) -> int:
         return 2
     data = [
         {
-            "id": q.id, "title": q.title, "why": q.why, "how_to_read": q.how_to_read,
+            "id": q.id, "title": q.title, "why": q.why, "pivot_why": q.pivot_why,
+            "inputs": [dict(i) for i in q.inputs], "how_to_read": q.how_to_read,
             "may_mislead": q.may_mislead, "adapt_note": q.adapt_note,
             "expects": {"tag": q.tag, "min_rows": q.min_rows}, "display_kql": q.display_kql,
         }

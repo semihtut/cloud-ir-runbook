@@ -1,0 +1,49 @@
+id: q07_oauth_consent
+title: Did the user, or anyone from the alert IP, grant an application access?
+why: >-
+  Consent phishing tricks users into granting permissions to a malicious application, which can then
+  reach the user's data (source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/protect-against-consent-phishing). An attacker with a stolen session can grant such consent
+  in the user's name and keep access after the session is revoked (derived from documentation, not
+  verified). The audit activity reference lists "Consent to application", "Add delegated permission
+  grant" and "Add app role assignment to service principal" under Core Directory
+  (source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities). This query lists those activities initiated by the user or from the
+  alert IP over 30 days, with the application and the permissions granted.
+pivot_why: >-
+  We pivot on both the user and the alert IP: the user because a consent is recorded under the person
+  who granted it, and the IP because a consent from the attacker's address by any account belongs to
+  the same incident. The question is whether an application gained access to this user's data around
+  the alert. You expect to learn the app name and its permissions, which decide whether mail or files
+  are still reachable after containment. It does not prove an app is malicious: users consent to
+  ordinary apps, and an admin consent for the whole tenant may appear under another account.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record).
+  - name: alert_ip
+    from_alert: >-
+      The IP address of the flagged sign-in (the "IP address" entity of the risk detection, or
+      IPAddress on the flagged sign-in record).
+how_to_read: >-
+  Read the rows in time order. A consent after the alert, from an InitiatorIP that is the alert IP or a
+  replay IP from q02 and q05, to an app nobody in the company recognises, with permissions such as
+  Mail.Read, Mail.Send or offline_access, is the pattern to escalate: it gives the app mail access
+  that outlives a password reset (derived from documentation, not verified). Consents long before the
+  alert from the user's routine IP to a known internal app are the comparison rows. IsAlertIP true
+  means the consent came from the flagged address. Permissions shows the raw modified properties of the
+  grant; where exactly the scopes sit in TargetResources is derived from documentation, not verified.
+may_mislead: >-
+  Most consents are ordinary: calendar add-ins, meeting tools, internal apps. The app name is chosen
+  by its publisher and can imitate a real product, so judge by publisher, permissions and the IP and
+  time of the grant, not by the name. An empty result does not clear the account: user consent may be
+  blocked by policy while an admin consent covers everyone, the grant may be logged under an activity
+  name this list does not include, or the attacker may use a different persistence route (derived from
+  documentation, not verified).
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. AuditLogs must be connected. Check the activity names
+  and the TargetResources layout in your own tenant; the permission scopes may sit in a different
+  modified property. Add the user's other IDs (object ID) to the filter if your exports use them. The
+  recorded run uses a fixed anchor date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: aitm_consent
+  min_rows: 1

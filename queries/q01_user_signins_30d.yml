@@ -4,6 +4,17 @@ why: >-
   Builds the baseline for the "unfamiliar sign-in properties" alert. It lists every source IP, country
   and city the user signed in from, across interactive and non-interactive sign-in logs, so you can see
   at a glance which locations are routine and which one is new.
+pivot_why: >-
+  We pivot on the user because the alert is a comparison with this user's own history: "unfamiliar"
+  only means something next to what is familiar for this person. The question is which IPs and places
+  are routine for the user and whether the alert IP is one of them. You learn the baseline that every
+  later step compares against. It does not prove compromise or innocence: a new IP can be travel, and
+  an attacker can use an IP the user already knows.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record).
 how_to_read: >-
   Each row is one IP, country (Location) and city in one sign-in table (Source), with the number of
   sign-ins and the first and last time it was seen. Rows with a high SignIns count and an early

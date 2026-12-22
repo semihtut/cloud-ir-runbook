@@ -1,6 +1,10 @@
+// ---- Inputs from your alert: replace these values ----
+// The user named in the alert (user principal name).
+let user = "carol.nguyen@contoso.com";
+// ---- End of inputs ----
 let anchor = datetime(2026-12-03);
 let signins = union withsource=Source SigninLogs, AADNonInteractiveUserSignInLogs
-    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where UserPrincipalName == user
     | where TimeGenerated > anchor - 30d
     | project TimeGenerated, UserPrincipalName, IPAddress, Location, UserAgent, AppDisplayName,
         ResultType, Source

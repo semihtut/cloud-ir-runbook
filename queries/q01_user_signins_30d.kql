@@ -1,10 +1,14 @@
+// ---- Inputs from your alert: replace these values ----
+// The user named in the alert (user principal name).
+let user = "carol.nguyen@contoso.com";
+// ---- End of inputs ----
 let anchor = datetime(2026-12-03);
 let interactive = SigninLogs
-    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where UserPrincipalName == user
     | where TimeGenerated > anchor - 30d
     | extend Source = "SigninLogs", LocationDetails = tostring(LocationDetails);
 let noninteractive = AADNonInteractiveUserSignInLogs
-    | where UserPrincipalName == "carol.nguyen@contoso.com"
+    | where UserPrincipalName == user
     | where TimeGenerated > anchor - 30d
     | extend Source = "AADNonInteractiveUserSignInLogs", LocationDetails = tostring(LocationDetails);
 union interactive, noninteractive

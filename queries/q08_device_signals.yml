@@ -1,0 +1,48 @@
+id: q08_device_signals
+title: Which successful sign-ins came without a device ID, or by device code?
+why: >-
+  DeviceDetail holds the device information of a sign-in, including deviceId, and
+  AuthenticationProtocol names the protocol or grant type, with deviceCode as one of its values
+  (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs). A relayed or replayed sign-in usually comes from a machine that is not
+  registered to your tenant and so carries no device ID (derived from documentation, not verified),
+  and device code flow is described by Microsoft as a high-risk authentication method that can be part
+  of a phishing attack (source: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows). This query lists the user's successful
+  sign-ins with an empty device ID or the deviceCode protocol, grouped by IP, client and protocol, with
+  the risk fields, and puts IPs the user had not used before the last 7 days first.
+pivot_why: >-
+  We pivot on the user because device binding is a property of this user's own sign-ins: the useful
+  question is not "is there a sign-in without a device" but "is there one that does not look like this
+  user's known devices". You expect to learn whether the alerted sign-in and the replay came from an
+  unregistered machine, next to the user's normal unregistered devices such as a personal phone. It
+  does not prove theft: many honest sign-ins have no device ID, and a registered device can still be
+  misused.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record).
+how_to_read: >-
+  Rows with IPSeenBefore false come first: those are unregistered sign-ins from addresses that are new
+  for the user, which is where the flagged sign-in and any replay show up. Check whether their IP
+  matches the alert IP or the q05 session chain, and read UserAgent and OperatingSystem: a library
+  agent with no operating system is not a person on a phone. Rows with IPSeenBefore true and a phone
+  operating system with many SignIns over weeks are usually the user's own unregistered phone. A
+  deviceCode row is worth a question to the user whatever its IP. RiskLevels and RiskStates come from
+  Identity Protection; the table reference says risk level details need a Premium P2 licence and
+  are otherwise returned as hidden (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs).
+may_mislead: >-
+  Personal phones, home computers, guest laptops and many mobile apps sign in without a device ID, so
+  an empty device ID is common and proves nothing on its own; the IP, the client and the time do the
+  work. Device code is used honestly for command-line tools, TVs and conference-room devices. A risk
+  level of none is not a clean bill: the replay rows in a token theft often carry no risk at all, and
+  the IPSeenBefore baseline is only 30 days long (derived from documentation, not verified).
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. DeviceDetail is dynamic in SigninLogs and string in
+  AADNonInteractiveUserSignInLogs (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadnoninteractiveusersigninlogs),
+  so both legs convert it with tostring() before the union; check the types in your workspace. Your
+  tenant may have apps that always sign in without a device ID (for example an authentication broker
+  during device onboarding); exclude them by name only after checking them. The recorded run uses a
+  fixed anchor date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: aitm_replay
+  min_rows: 2

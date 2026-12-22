@@ -1,0 +1,17 @@
+// ---- Inputs from your alert: replace these values ----
+// SessionId of the flagged sign-in (sign-in log details of the alerted sign-in).
+let session_id = "b92b9844-8948-5938-a48d-2e9a9b71c41c";
+// CorrelationId of the same sign-in.
+let correlation_id = "03885c57-87e0-5f16-ac55-cac496df0f2e";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+union withsource=Source SigninLogs, AADNonInteractiveUserSignInLogs
+| where TimeGenerated > anchor - 30d
+| where (isnotempty(session_id) and SessionId == session_id)
+    or (isnotempty(correlation_id) and CorrelationId == correlation_id)
+| extend MatchedOn = case(SessionId == session_id and CorrelationId == correlation_id, "both",
+    SessionId == session_id, "SessionId", "CorrelationId")
+| project TimeGenerated, Source, MatchedOn, UserPrincipalName, IPAddress, Location, UserAgent,
+    AppDisplayName, ResourceDisplayName, ResultType, IncomingTokenType, CorrelationId
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

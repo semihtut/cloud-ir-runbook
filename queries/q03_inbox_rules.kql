@@ -1,6 +1,10 @@
+// ---- Inputs from your alert: replace these values ----
+// The user named in the alert (user principal name; OfficeActivity calls it UserId).
+let user = "carol.nguyen@contoso.com";
+// ---- End of inputs ----
 let anchor = datetime(2026-12-03);
 OfficeActivity
-| where UserId == "carol.nguyen@contoso.com"
+| where UserId == user
 | where TimeGenerated > anchor - 30d
 | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
 | project TimeGenerated, UserId, Operation, ClientIP, Workload, ResultStatus, Parameters

@@ -1,0 +1,47 @@
+id: q04_ip_pivot
+title: What else did the alert IP do, for every user?
+why: >-
+  An adversary-in-the-middle proxy or a password-spray host is usually shared across many targets, so
+  the flagged IP may have touched other accounts too (derived from documentation, not verified). This
+  query takes the IP from the alert and lists, per user and per sign-in table, how many sign-ins from
+  it succeeded and failed over the last 30 days. ResultType 0 means success and other values are
+  failures (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs).
+pivot_why: >-
+  We pivot on the IP because it is the one entity the attacker shares between victims; the user and
+  session pivots only ever show this one account. The question is whether this address is personal to
+  the user or infrastructure that hits many accounts. You expect to learn whether other users failed or
+  succeeded from it, which widens the incident if they did. It does not prove the IP is malicious when
+  only the alerted user appears, and it does not prove other users are compromised: a failure is an
+  attempt, and a success still needs its own investigation.
+inputs:
+  - name: alert_ip
+    from_alert: >-
+      The IP address of the flagged sign-in (the "IP address" entity of the risk detection, or
+      IPAddress on the flagged sign-in record).
+  - name: user
+    from_alert: >-
+      The user principal name in the alert; it only marks that user's rows (IsAlertUser) and does not
+      filter.
+how_to_read: >-
+  Each row is one user and one sign-in table. IsAlertUser true is the user from the alert. Rows for other
+  users are what this query is for: several users with Failures and no Successes from one IP within a
+  short time looks like a spray or a phishing page that relayed mistyped passwords; another user with
+  Successes from the same IP may be a second victim and gets the same investigation. Compare FirstSeen
+  and LastSeen with the alert time, and read ResultTypes (meanings of non-zero codes are derived from
+  documentation, not verified). A single row for the alerted user only means this address was not
+  used against anyone else in your logs.
+may_mislead: >-
+  A shared IP is not always an attacker: corporate proxies, guest Wi-Fi, a commercial VPN exit or a
+  mobile carrier put many honest users behind one address, so check the network owner before you call
+  it attack infrastructure. Relay and VPS addresses rotate, so a clean result for this IP does not clear
+  the campaign; the attacker may have used other addresses for other users. Failures can also be stale
+  tokens or expired sessions rather than wrong passwords. The query sees only the two sign-in tables
+  your workspace ingests and only 30 days.
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. Check that both sign-in tables are connected and
+  that IPAddress holds the client address in your export (some proxies and connectors rewrite it). For
+  a busy shared address, add a time filter around the alert. The recorded run uses a fixed anchor date,
+  2026-12-03, whereas the copied query uses now().
+expects:
+  tag: aitm_shared_infra
+  min_rows: 3
