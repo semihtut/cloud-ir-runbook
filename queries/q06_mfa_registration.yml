@@ -1,0 +1,51 @@
+id: q06_mfa_registration
+title: Was a security-info (MFA) method registered or changed for the user, and from where?
+why: >-
+  An attacker holding a stolen session can add their own authentication method and come back after the
+  session ends (derived from documentation, not verified). The Entra audit activity reference lists
+  activities such as "User registered security info", "User changed default security info", "User
+  deleted security info" and "Admin registered security info" under the Authentication Methods service
+  (source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities). This query lists those activities for the user over 30 days with
+  the initiating IP, and marks whether that IP is the alert IP or one the user signed in from before
+  the last 7 days.
+pivot_why: >-
+  We pivot on the user because a new method is recorded against the account it was added to, whatever
+  session or IP added it; and we bring the alert IP in only to compare it with the initiating IP. The
+  question is whether a method appeared after the alert from an address the user does not normally
+  use. You expect to learn whether the attacker set up a way back in that survives a session revoke.
+  It does not prove the method is the attacker's: users add methods for honest reasons, and only the
+  IP, the time and the user's own answer decide it.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record).
+  - name: alert_ip
+    from_alert: >-
+      The IP address of the flagged sign-in (the "IP address" entity of the risk detection, or
+      IPAddress on the flagged sign-in record).
+how_to_read: >-
+  Read the rows in time order and compare each TimeGenerated with the alert time. A row after the
+  alert with IPSeenBefore false, and an InitiatorIP that matches the alert IP or one of the replay IPs
+  from q02 and q05, is persistence: the method was added from an address the user had not used before.
+  A row long before the alert from a routine IP (IPSeenBefore true) is the user's own registration.
+  AdditionalDetails may name the method. An empty InitiatorIP means the event did not record one; treat
+  it as unknown, not as safe. The InitiatedBy and TargetResources fields are dynamic
+  (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs); the user.ipAddress and userPrincipalName paths inside them are derived from
+  documentation, not verified.
+may_mislead: >-
+  A new phone, a reinstalled Authenticator app, a helpdesk reset or a registration campaign all
+  produce these events for honest users, sometimes from a mobile carrier IP that is new to the
+  baseline. IPSeenBefore only knows the sign-in IPs of the last 30 days, so a short baseline marks
+  routine addresses as new. A missing event does not clear the account: the attacker may have added a
+  device or an app consent instead (see q07), or the activity may be logged under a name this list
+  does not include (derived from documentation, not verified).
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. AuditLogs must be connected, and in your workspace
+  InitiatedBy and TargetResources may already be dynamic, which parse_json(tostring(...)) handles.
+  Check the activity names in your own tenant before relying on the list, and extend the window if
+  your retention allows. The recorded run uses a fixed anchor date, 2026-12-03, whereas the copied
+  query uses now().
+expects:
+  tag: aitm_persistence
+  min_rows: 1

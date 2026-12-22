@@ -6,11 +6,14 @@ import pytest
 import yaml
 
 from pipeline import schemas
-from pipeline.record import RecordError, load_queries, record, to_result_json, wait_for_kustainer
+from pipeline.record import (INPUTS_END, INPUTS_START, RecordError, load_queries, record, to_result_json,
+                             wait_for_kustainer)
 
 ROOT = Path(__file__).resolve().parent.parent
 QUERIES = ROOT / "queries"
-META = ["id", "title", "why", "how_to_read", "may_mislead", "adapt_note"]
+META = ["id", "title", "why", "pivot_why", "how_to_read", "may_mislead", "adapt_note"]
+HEADER = f'{INPUTS_START}\nlet user = "carol.nguyen@contoso.com";\n{INPUTS_END}\n'
+INPUTS = [{"name": "user", "from_alert": "the user in the alert"}]
 
 
 class FakeClient:
@@ -22,10 +25,13 @@ class FakeClient:
         return self.columns, self.rows
 
 
-def _write_query(d: Path, qid="q99", tag=None, min_rows=1, kql="let anchor = datetime(2026-12-03);\nSigninLogs\n| take 1"):
-    (d / f"{qid}.kql").write_text(kql, encoding="utf-8")
+def _write_query(d: Path, qid="q99", tag=None, min_rows=1,
+                 kql="let anchor = datetime(2026-12-03);\nSigninLogs\n| where UserPrincipalName == user\n| take 1",
+                 inputs=INPUTS, header=HEADER):
+    (d / f"{qid}.kql").write_text(header + kql, encoding="utf-8")
     meta = {k: f"text for {k}" for k in META}
     meta["id"] = qid
+    meta["inputs"] = inputs
     meta["expects"] = {"tag": tag, "min_rows": min_rows}
     (d / f"{qid}.yml").write_text(yaml.safe_dump(meta), encoding="utf-8")
 
@@ -44,7 +50,7 @@ def test_to_result_json_handles_null_long_and_special_cells():
 def test_load_queries_requires_all_metadata_fields(tmp_path):
     _write_query(tmp_path)
     assert load_queries(tmp_path)[0].id == "q99"
-    for field in META + ["expects"]:
+    for field in META + ["expects", "inputs"]:
         d = tmp_path / field
         d.mkdir()
         _write_query(d)
@@ -117,14 +123,26 @@ def test_shipped_query_is_structurally_valid(q):
     assert kql.count("(") == kql.count(")")
     assert kql.count("[") == kql.count("]")
     assert kql.count('"') % 2 == 0
+    lines = kql.splitlines()
+    assert lines[0] == INPUTS_START, "the KQL opens with the inputs block"
+    end = lines.index(INPUTS_END)
+    block = [ln for ln in lines[1:end] if not ln.startswith("//")]
+    assert block and all(ln.startswith("let ") and ln.endswith(";") for ln in block)
+    declared = {ln.split()[1] for ln in block}
+    assert declared == {i["name"] for i in q.inputs}, "every input is declared once, nothing else"
+    body = "\n".join(lines[end + 1:])
+    for name in declared:
+        assert re.search(rf"\b{name}\b", body), f"input {name} is declared but never used"
     if "anchor" in kql:
-        assert kql.lstrip().startswith("let anchor = datetime(2026-12-03);")
+        assert lines[end + 1] == "let anchor = datetime(2026-12-03);"
     tables = set(re.findall(r"\b(SigninLogs|AADNonInteractiveUserSignInLogs|AuditLogs|OfficeActivity)\b", kql))
     assert tables and tables <= set(schemas.TABLE_COLUMNS)
     assert ("_tag" in kql) == (q.tag is not None)
     assert "$table" not in kql
-    assert "carol.nguyen@contoso.com" in kql
-    for text in (q.why, q.how_to_read, q.may_mislead, q.adapt_note):
+    assert "carol.nguyen@contoso.com" in kql or "b92b9844-8948-5938-a48d-2e9a9b71c41c" in kql
+    assert "carol.nguyen@contoso.com" not in body, "the body uses the input variables, not literals"
+    assert "ingestion differs per company" in q.adapt_note.lower()
+    for text in (q.why, q.pivot_why, q.how_to_read, q.may_mislead, q.adapt_note):
         assert len(text.split()) >= 8
     assert "let anchor = now();" in q.display_kql
 
@@ -153,11 +171,13 @@ def test_q01_display_query_is_well_formed_and_normalises_location_details():
     q = next(q for q in SHIPPED if q.id == "q01_user_signins_30d")
     d = q.display_kql
     assert "TestScenario" not in d and "_tag" not in d
-    assert d.lstrip().startswith("let anchor = now();")
+    assert d.lstrip().startswith(INPUTS_START)
+    assert "let anchor = now();" in d
     stmts = [ln for ln in d.splitlines() if re.match(r"let \w+ = ", ln)]
-    assert len(stmts) == 3
+    assert len(stmts) == 4  # user, anchor, interactive, noninteractive
     # every let statement ends with a semicolon before the next statement starts
-    body = re.split(r"(?m)^(?=let |union )", d)
+    code = "\n".join(ln for ln in d.splitlines() if not ln.lstrip().startswith("//"))
+    body = re.split(r"(?m)^(?=let |union )", code)
     for chunk in body:
         if chunk.startswith("let "):
             assert chunk.rstrip().endswith(";"), chunk
@@ -174,7 +194,7 @@ def test_cell_maps_timedelta_and_decimal_to_str():
 
 
 def test_synthetic_lines_are_stripped_only_from_display(tmp_path):
-    kql = ("let anchor = datetime(2026-12-03);\nSigninLogs\n| project A, B\n"
+    kql = ("let anchor = datetime(2026-12-03);\nSigninLogs\n| where UserPrincipalName == user\n| project A, B\n"
            "    , _tag = TestScenario // @synthetic\n")
     _write_query(tmp_path, kql=kql, tag="x")
     q = load_queries(tmp_path)[0]
@@ -214,3 +234,34 @@ def test_record_unreachable_endpoint_is_record_error(tmp_path, monkeypatch):
     _write_query(qd)
     with pytest.raises(RecordError, match="not ready"):
         record(qd, tmp_path, tmp_path / "out")
+
+
+def test_inputs_must_be_declared_in_the_leading_block(tmp_path):
+    bad = [
+        ("no-block", {"header": ""}, "inputs block"),
+        ("missing-let", {"inputs": [{"name": "alert_ip", "from_alert": "x"}]}, "alert_ip"),
+        ("blank-source", {"inputs": [{"name": "user", "from_alert": " "}]}, "from_alert"),
+        ("bad-name", {"inputs": [{"name": "User", "from_alert": "x"}]}, "identifier"),
+        ("extra-key", {"inputs": [{"name": "user", "from_alert": "x", "why": "y"}]}, "exactly"),
+        ("empty", {"inputs": []}, "inputs"),
+    ]
+    for sub, over, msg in bad:
+        d = tmp_path / sub
+        d.mkdir()
+        _write_query(d, **over)
+        with pytest.raises(RecordError, match=msg):
+            load_queries(d)
+
+
+def test_inputs_and_pivot_why_reach_the_query(tmp_path):
+    _write_query(tmp_path)
+    q = load_queries(tmp_path)[0]
+    assert q.inputs == ({"name": "user", "from_alert": "the user in the alert"},)
+    assert q.pivot_why == "text for pivot_why"
+    assert q.display_kql.startswith(INPUTS_START)  # the input block stays in the copied query
+
+
+@pytest.mark.parametrize("q", SHIPPED, ids=lambda q: q.id)
+def test_pivot_why_says_what_it_does_not_prove(q):
+    text = q.pivot_why.lower()
+    assert "we pivot on" in text and "does not prove" in text

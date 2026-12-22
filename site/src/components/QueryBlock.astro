@@ -4,8 +4,8 @@ import { renderResult } from "../lib/render";
 interface Props {
   nodeId: string;
   query: {
-    id: string; title: string; why: string; how_to_read: string; may_mislead: string;
-    adapt_note: string; display_kql: string;
+    id: string; title: string; why: string; pivot_why: string; how_to_read: string; may_mislead: string;
+    adapt_note: string; display_kql: string; inputs: { name: string; from_alert: string }[];
   };
   result?: { columns: { name: string; type: string }[]; rows: unknown[][]; rowCount: number };
   copyOnly?: boolean;
@@ -17,6 +17,12 @@ const uid = `${nodeId}-${query.id}`;
   <h4 id={`q-${uid}`}>Query: {query.title}</h4>
   <h5>Why this query</h5>
   {paragraphs(query.why).map((p) => <p set:html={p} />)}
+  <h5>Inputs from your alert</h5>
+  <ul class="inputs" data-inputs>
+    {query.inputs.map((i) => <li><code>{i.name}</code>: {i.from_alert}</li>)}
+  </ul>
+  <h5>Why this pivot</h5>
+  <div class="pivot" data-pivot>{paragraphs(query.pivot_why).map((p) => <p set:html={p} />)}</div>
   <pre class="kql" tabindex="0" data-kql><code>{query.display_kql}</code></pre>
   <div class="actions">
     {!copyOnly && <button type="button" class="btn primary js-only" data-run>Run</button>}

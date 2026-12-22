@@ -1,5 +1,8 @@
 # Synthetic scenario: AiTM token replay against a finance user. result_type/operation values
 # are derived from documentation, not verified.
+# Alert entities (what the analyst gets): user carol.nguyen@contoso.com, IP 203.0.113.77,
+# SessionId b92b9844-8948-5938-a48d-2e9a9b71c41c, CorrelationId 03885c57-87e0-5f16-ac55-cac496df0f2e.
+# New steps are appended at the end so the rows of earlier steps keep their generated IDs.
 name: aitm_unfamiliar_signin
 seed: 1
 window_days: 30
@@ -14,6 +17,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 4863
     user: carol.nguyen@contoso.com
@@ -24,6 +30,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 9186
     user: carol.nguyen@contoso.com
@@ -34,6 +43,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 13509
     user: carol.nguyen@contoso.com
@@ -44,6 +56,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 17832
     user: carol.nguyen@contoso.com
@@ -54,6 +69,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 22155
     user: carol.nguyen@contoso.com
@@ -64,6 +82,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 26478
     user: carol.nguyen@contoso.com
@@ -74,6 +95,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 30801
     user: carol.nguyen@contoso.com
@@ -84,6 +108,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 35124
     user: carol.nguyen@contoso.com
@@ -94,6 +121,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: noninteractive
     at_minutes: 3425
     user: carol.nguyen@contoso.com
@@ -104,6 +134,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 4920
     user: bob.keller@contoso.com
@@ -151,6 +184,9 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
   - kind: signin
     at_minutes: 39500
     user: carol.nguyen@contoso.com
@@ -162,6 +198,10 @@ steps:
       location: NL
       city: Amsterdam
       asn_hint: hosting-provider
+      session_id: b92b9844-8948-5938-a48d-2e9a9b71c41c
+      correlation_id: 03885c57-87e0-5f16-ac55-cac496df0f2e
+      risk_level: medium
+      risk_state: atRisk
       note: proxy-relayed sign-in after credential and MFA relay
   - kind: noninteractive
     at_minutes: 39506
@@ -174,6 +214,8 @@ steps:
       location: RO
       city: Bucharest
       asn_hint: vps-hosting
+      session_id: b92b9844-8948-5938-a48d-2e9a9b71c41c
+      correlation_id: 03885c57-87e0-5f16-ac55-cac496df0f2e
   - kind: signin
     at_minutes: 39520
     user: carol.nguyen@contoso.com
@@ -185,6 +227,8 @@ steps:
       location: RO
       city: Bucharest
       asn_hint: vps-hosting
+      session_id: b92b9844-8948-5938-a48d-2e9a9b71c41c
+      correlation_id: 5a396d2e-1de1-55f5-a22a-2fa5bb9c533b
   - kind: office
     at_minutes: 39535
     user: carol.nguyen@contoso.com
@@ -218,3 +262,118 @@ steps:
       location: US
       city: Seattle
       asn_hint: corporate-egress
+      device_id: f3aebb27-569c-5104-be22-94d895f8f601
+      os: Windows10
+      browser: Chrome 120.0.6099
+  # --- Entity-pivot additions (q04-q08). Attack chain first, then benign noise. ---
+  # Same relay IP, other users: two failed passwords and one more success (shared AiTM infrastructure).
+  - kind: signin
+    at_minutes: 39470
+    user: alice.martin@contoso.com
+    ip: 203.0.113.77
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    result_type: 50126
+    tag: aitm_shared_infra
+    extra:
+      location: NL
+      city: Amsterdam
+      asn_hint: hosting-provider
+  - kind: signin
+    at_minutes: 39478
+    user: bob.keller@contoso.com
+    ip: 203.0.113.77
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    result_type: 50126
+    tag: aitm_shared_infra
+    extra:
+      location: NL
+      city: Amsterdam
+      asn_hint: hosting-provider
+  - kind: signin
+    at_minutes: 39490
+    user: frank.novak@contoso.com
+    ip: 203.0.113.77
+    app: Office365
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    tag: aitm_shared_infra
+    extra:
+      location: NL
+      city: Amsterdam
+      asn_hint: hosting-provider
+      note: a second user relayed through the same proxy
+  # The stolen session reaches SharePoint from the replay IP.
+  - kind: noninteractive
+    at_minutes: 39545
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    app: SharePoint Online
+    user_agent: "python-requests/2.31.0"
+    tag: aitm_replay
+    extra:
+      location: RO
+      city: Bucharest
+      asn_hint: vps-hosting
+      session_id: b92b9844-8948-5938-a48d-2e9a9b71c41c
+      correlation_id: 5a396d2e-1de1-55f5-a22a-2fa5bb9c533b
+  # Illicit consent from the replay IP.
+  - kind: audit
+    at_minutes: 39560
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    operation: Consent to application
+    tag: aitm_consent
+    extra:
+      app_name: Mail Archive Sync
+      permissions: "Mail.Read Mail.Send offline_access"
+  - kind: audit
+    at_minutes: 39561
+    user: carol.nguyen@contoso.com
+    ip: 192.0.2.88
+    operation: Add delegated permission grant
+    tag: aitm_consent
+    extra:
+      app_name: Mail Archive Sync
+      permissions: "Mail.Read Mail.Send offline_access"
+  # Benign noise: an old MFA registration by the victim from her routine IP.
+  - kind: audit
+    at_minutes: 1980
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    operation: User registered security info
+    tag: benign_mfa_registration
+    extra:
+      method: Authenticator app
+  # Benign noise: legitimate consents, by the victim long before and by another user.
+  - kind: audit
+    at_minutes: 7300
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    operation: Consent to application
+    tag: benign_consent
+    extra:
+      app_name: Contoso Travel Planner
+      permissions: "User.Read"
+  - kind: audit
+    at_minutes: 8000
+    user: grace.liu@contoso.com
+    ip: 203.0.113.61
+    operation: Consent to application
+    tag: benign_consent
+    extra:
+      app_name: Contoso Expense Reports
+      permissions: "User.Read Calendars.Read"
+  # Benign noise: the victim signs in to a command-line tool with device code from her routine IP.
+  - kind: signin
+    at_minutes: 19500
+    user: carol.nguyen@contoso.com
+    ip: 198.51.100.23
+    app: Microsoft Azure CLI
+    user_agent: "python/3.11 azure-cli/2.55.0"
+    tag: benign_device_code
+    extra:
+      location: US
+      city: Seattle
+      asn_hint: corporate-egress
+      auth_protocol: deviceCode

@@ -2,13 +2,56 @@
 # Content licence: CC BY 4.0. Sources: runbook/unfamiliar-signin/README.md.
 # Synthetic case: carol.nguyen@contoso.com, flagged sign-in 2026-11-30 16:20 UTC from 203.0.113.77 (NL).
 #
-# Routing: findings of compromise go to a "scope" track (scope-mailbox, scope-mfa-method) that ends in
-# escalate-handover; clean results go to a "clear" track (mailbox-persistence, audit-mfa-method,
-# weigh-evidence, confirm-with-user) where any finding escalates and only full evidence closes benign.
+# Entities from the alert: user, IP 203.0.113.77, SessionId b92b9844-8948-5938-a48d-2e9a9b71c41c,
+# CorrelationId 03885c57-87e0-5f16-ac55-cac496df0f2e. Each query pivots on one or more of them.
+#
+# Routing: findings of compromise go to a "scope" track (scope-mailbox, scope-mfa-method, scope-consent)
+# that ends in escalate-handover; clean results go to a "clear" track (mailbox-persistence,
+# audit-mfa-method, audit-consent, device-check, weigh-evidence, confirm-with-user) where any finding
+# escalates and only full evidence closes benign.
 alert: unfamiliar-signin
 title: "Unfamiliar sign-in properties: was this session stolen?"
-start: triage
+start: alert-entities
 nodes:
+  - id: alert-entities
+    question: >-
+      Which three facts do you take from the alert before anything else, and why is each one a pivot?
+    query: null
+    how_to_read: >-
+      Write down three entities and the alert time; every query below starts with an input block where
+      you paste them. First the user (user principal name): the alert compares this sign-in with this
+      user's own history, so the user is the pivot for the baseline, the mailbox, new security info and
+      consents. Second the IP address of the flagged sign-in: it is the one thing an attacker shares
+      between victims, so it is the pivot for "who else did this address touch". Third the SessionId of
+      the flagged sign-in, with its CorrelationId: the IP can change when a session is replayed, but the
+      session ID can stay the same, so it is the pivot that links the flagged sign-in to later use of the
+      same session (that a replayed session keeps its SessionId is derived from documentation, not
+      verified). SessionId is the ID of the session generated during the sign-in and CorrelationId the ID
+      the client sends when the sign-in starts (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs). If the alert view does not show the
+      session ID, open the flagged sign-in record for the user, IP and time and read SessionId and
+      CorrelationId there. In this case: carol.nguyen@contoso.com, 203.0.113.77, SessionId
+      b92b9844-8948-5938-a48d-2e9a9b71c41c, CorrelationId 03885c57-87e0-5f16-ac55-cac496df0f2e,
+      2026-11-30 16:20 UTC.
+    may_mislead: >-
+      Each entity answers a different question and none answers all of them. The flagged IP may be a
+      relay or proxy rather than the attacker's own machine, so the attacker's later activity can come
+      from other addresses that an IP pivot alone will miss (derived from documentation, not verified).
+      A user pivot shows everything the account did, including the real user's own activity, so it needs
+      the IP and time to separate the two. A session pivot only follows that one session: an attacker who
+      signs in afresh gets a new session ID. Copy IDs exactly from the sign-in record; a mistyped GUID
+      returns an empty result that looks clean.
+    verify_with: >-
+      The raw sign-in record for the flagged sign-in in SigninLogs (or AADNonInteractiveUserSignInLogs)
+      matched on user, IP and time, the risk detection details in Entra ID Protection, and the incident
+      or alert entities in your SIEM. If two sources disagree on the IP or time, use the sign-in record
+      and write the difference into the case.
+    outcomes:
+      - id: entities-noted
+        label: "User, flagged IP, SessionId and CorrelationId noted from the sign-in record: read what the alert claims"
+        next: triage
+        close: null
+        evidence: null
+
   - id: triage
     question: >-
       What does the "Unfamiliar sign-in properties" alert actually claim, and what does it not
@@ -22,9 +65,9 @@ nodes:
       does not fire (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
       So the alert says one thing only: this sign-in looks different from this user's history. It
       does not say the password was stolen, that MFA was bypassed, or that anything happened after the
-      sign-in. Write down the user, the flagged IP, the sign-in time and which properties the alert
-      lists as unfamiliar; every later step compares against these. In this case that is
-      carol.nguyen@contoso.com, 203.0.113.77 (NL, Amsterdam), 2026-11-30 16:20 UTC.
+      sign-in. Next to the entities from the first step, write down which properties the alert lists
+      as unfamiliar; every later step compares against these. In this case the flagged sign-in is
+      carol.nguyen@contoso.com from 203.0.113.77 (NL, Amsterdam) at 2026-11-30 16:20 UTC.
     may_mislead: >-
       The alert time is not the attack time. Microsoft documents that real-time detections take 5-10
       minutes to surface in the reports and offline detections can take up to 48 hours
@@ -59,8 +102,9 @@ nodes:
       SignIns counts and a FirstSeen near the start of the window; here that is a handful of 192.0.2.x
       addresses in DE spread over Berlin, Hamburg and Munich, plus 198.51.100.23 in US, Seattle. Find
       the flagged IP: 203.0.113.77 (NL, Amsterdam) has exactly one interactive sign-in, first and last
-      seen at 2026-11-30 16:20 UTC. Also note the other single-row IPs near it in time: 192.0.2.88 (RO,
-      Bucharest) appears once in each sign-in table on 2026-11-30, minutes after the flagged one.
+      seen at 2026-11-30 16:20 UTC. Also note the other new IP near it in time: 192.0.2.88 (RO,
+      Bucharest) appears once in SigninLogs and twice in the non-interactive table on 2026-11-30, minutes
+      after the flagged one.
     may_mislead: >-
       A single new row is weak evidence on its own. Travel, a hotel network, a new VPN exit or a
       mobile carrier moving the user to a different gateway all produce a first-seen IP without any
@@ -78,8 +122,8 @@ nodes:
       number from the HR directory. Keep the list of new IPs from this step for the later steps.
     outcomes:
       - id: flagged-ip-new
-        label: "The flagged IP is new (few sign-ins, FirstSeen near the alert): question the MFA result next"
-        next: mfa-doubt
+        label: "The flagged IP is new (few sign-ins, FirstSeen near the alert): check who else used that IP"
+        next: ip-pivot
         close: null
         evidence: null
       - id: flagged-ip-established
@@ -88,20 +132,99 @@ nodes:
         close: null
         evidence: null
 
+  - id: ip-pivot
+    question: >-
+      The flagged IP is new for this user. Is it personal to the user, or infrastructure that touched
+      other accounts too?
+    query: q04_ip_pivot
+    how_to_read: >-
+      Each row is one user and one sign-in table for the flagged IP over 30 days. Here the IP is not
+      personal: besides carol.nguyen@contoso.com (IsAlertUser true, one success at 16:20 UTC) it shows
+      alice.martin@contoso.com and bob.keller@contoso.com with one failure each (ResultType 50126 at
+      15:50 and 15:58) and frank.novak@contoso.com with one success at 16:10, all within half an hour on
+      2026-11-30. Several accounts from one new address in a short time is the shape of a phishing relay
+      or spray host serving many targets. Treat frank.novak@contoso.com as a possible second victim and
+      open a case for that account; the failures tell you who else received the lure. ResultType 0 is
+      success and other values are failures (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs); what 50126 means is derived from
+      documentation, not verified.
+    may_mislead: >-
+      Many users behind one IP is normal for a corporate proxy, guest Wi-Fi, a commercial VPN exit or a
+      mobile carrier gateway, so look up the network owner before calling it attack infrastructure. The
+      reverse also holds: only the alerted user on this IP clears nothing, because relay and VPS
+      addresses rotate and other victims may have been served from other addresses (derived from
+      documentation, not verified). A failure is an attempt, not a compromise, and a success for another
+      user is a lead, not proof, until that account is investigated too.
+    verify_with: >-
+      Whois or threat-intelligence lookup for the IP (hosting or VPS provider versus ISP or your own
+      egress), your proxy and VPN egress lists, message trace for a common lure to the listed users
+      around the same time, and the sign-in records of any other user with a success from the IP.
+    outcomes:
+      - id: shared-infra
+        label: "Other users failed or succeeded from the same IP around the alert: likely a campaign, follow the flagged session"
+        next: session-chain
+        close: null
+        evidence: null
+      - id: only-this-user
+        label: "Only the alerted user appears on this IP: question the MFA result next"
+        next: mfa-doubt
+        close: null
+        evidence: null
+
+  - id: session-chain
+    question: >-
+      Where else did the flagged session show up: was the same session used from another IP or client?
+    query: q05_session_pivot
+    how_to_read: >-
+      Read the rows in time order; MatchedOn says whether the row matched the SessionId, the
+      CorrelationId or both. Here the chain is: 16:20 UTC the flagged interactive sign-in from
+      203.0.113.77 (both IDs); 16:26 a non-interactive sign-in from 192.0.2.88 (RO) with
+      python-requests/2.31.0 (both IDs); 16:40 an interactive sign-in from 192.0.2.88 with the same
+      session but a new CorrelationId; 17:05 a non-interactive sign-in from 192.0.2.88 to SharePoint
+      Online with the same session. One session used from two countries and from a programming library
+      within minutes, reaching mail and then files, is the shape of a stolen session being replayed.
+      Start containment now, in parallel, with incident response (revoke sessions per your playbook);
+      the scoping steps record evidence, they do not delay containment. ResultType 0 is success
+      (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs).
+    may_mislead: >-
+      The same session from a second IP is not always theft: a laptop that moves from office Wi-Fi to a
+      phone hotspot or a VPN keeps its session, so check that the client and country also changed. How
+      SessionId and CorrelationId carry over between token refreshes is derived from documentation, not
+      verified, and may differ between clients. An empty or one-row result does not clear the account:
+      the ID may have been copied wrongly, the non-interactive table may not be collected, or the
+      attacker may have signed in afresh with a new session, which only the user pivot (q02) shows.
+    verify_with: >-
+      The raw sign-in records of each row (UniqueTokenIdentifier, IncomingTokenType and the
+      authentication details), whois for any second IP, and the user's account of which devices and
+      networks they used at that time, taken on a directory phone number.
+    outcomes:
+      - id: session-reused
+        label: "The same session was used from another IP or a library client: compromise, scope it"
+        next: scope-mailbox
+        close: null
+        evidence: null
+      - id: session-stays
+        label: "The session appears only on the flagged sign-in and the user's own client (or no session ID was available): look for other new IPs"
+        next: replay-signals
+        close: null
+        evidence: null
+
   - id: device-agent
     question: >-
       The flagged IP is one the user has used before. Was the device and client on the flagged
       sign-in also one the user has used before?
-    query: null
+    query: q08_device_signals
     how_to_read: >-
-      There is no fixed query for this yet; a device and user-agent baseline query is a future
-      addition. The replay query (q02) will not list this IP, because it only shows IPs first used in
-      the last 7 days, so use the q01 row for this IP (count, FirstSeen, LastSeen) as your anchor.
-      Then open the flagged sign-in in the raw sign-in log and compare its DeviceDetail (operating
-      system, browser, device ID, compliant or joined) and UserAgent with a known-good sign-in from
-      the same IP, for example one from the week before. If the IP is familiar, the alert's
-      unfamiliar property is probably the device or browser, so this comparison is the core of
-      the step.
+      The device query (q08) lists the user's successful sign-ins that carry no device ID or used the
+      device code protocol, grouped by IP and client. The replay query (q02) will not list this IP,
+      because it only shows IPs first used in the last 7 days, so use the q01 row for this IP (count,
+      FirstSeen, LastSeen) as your anchor. Find the flagged IP in q08: if it is there, the flagged
+      sign-in came from a machine with no device ID; compare its UserAgent and OperatingSystem with the
+      user's other rows from the same IP. If the flagged IP is not in q08, the flagged sign-in carried a
+      device ID; check that it is one of the user's registered devices. In this synthetic case the
+      user's laptop sign-ins from 198.51.100.23 carry a device ID, her phones from 192.0.2.x carry none,
+      and a device code sign-in to Microsoft Azure CLI on 2026-11-16 comes from her routine IP. If the
+      IP is familiar, the alert's unfamiliar property is probably the device or browser, so this
+      comparison is the core of the step.
     may_mislead: >-
       A familiar IP is not a familiar person. Corporate proxies, shared NAT on office or guest
       networks, and commercial VPN exits put many people behind one address, so an attacker using the
@@ -109,7 +232,11 @@ nodes:
       agent does not clear the sign-in either: it is text the client sends and can be copied, and a
       proxy-relayed sign-in may carry the victim's own browser string (derived from documentation,
       not verified). Unusual agents are not proof of attack: Outlook, Teams, sync clients and mobile
-      apps send agents that look strange next to a browser.
+      apps send agents that look strange next to a browser. An empty device ID is common for honest
+      personal phones and home computers, and device code is used honestly for command-line tools and
+      meeting-room devices, although Microsoft describes device code flow as a high-risk method that can
+      be part of a phishing attack (source: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows). This query does not show who
+      held the device; a registered device can still be misused.
     verify_with: >-
       Whether the IP is a shared egress (your proxy, NAT and VPN inventory), whether the device ID is
       registered or compliant in Entra or Intune, and the user's account of which devices and apps
@@ -154,8 +281,8 @@ nodes:
       lure delivered shortly before the sign-in, and a call to the user on a directory number.
     outcomes:
       - id: mfa-not-conclusive
-        label: "MFA was satisfied (or not shown) and nobody admits a link; look for token replay"
-        next: replay-signals
+        label: "MFA was satisfied (or not shown) and nobody admits a link; follow the flagged session"
+        next: session-chain
         close: null
         evidence: null
       - id: user-entered-creds-from-link
@@ -173,11 +300,13 @@ nodes:
       Read the rows in time order, then UserAgent, Source and Location. Here: 16:20 UTC the flagged
       interactive sign-in from 203.0.113.77 (NL, ordinary desktop Chrome on Windows); 16:26 a
       non-interactive sign-in from 192.0.2.88 (RO) with python-requests/2.31.0, a programming library,
-      not a browser; 16:40 an interactive sign-in from the same 192.0.2.88. Six minutes from one
+      not a browser; 16:40 an interactive sign-in from the same 192.0.2.88; 17:05 a non-interactive
+      sign-in from 192.0.2.88 to SharePoint Online. Six minutes from one
       country to a scripted client in another, with ResultType 0 (success, derived from documentation,
       not verified) on all three, is the shape of a stolen session being replayed. If you came here
       from the device step with an established IP, the flagged sign-in will not be in this result;
-      look only for new IPs after the alert time.
+      look only for new IPs after the alert time. If you came from the session step, these rows show new
+      IPs in any session, not only the flagged one.
     may_mislead: >-
       Country hops are often a VPN: a client that reconnects to a different VPN exit, or a split
       tunnel where Outlook goes direct and the browser goes through the VPN, produces two countries
@@ -273,14 +402,16 @@ nodes:
   - id: scope-mfa-method
     question: >-
       Did the attacker register an MFA or security-info method to keep access?
-    query: null
+    query: q06_mfa_registration
     how_to_read: >-
-      There is no fixed query for this step yet; an AuditLogs query is a future addition. Look in the
-      Entra audit log for the user for security-info registration or change events after the flagged
-      sign-in. In this synthetic case AuditLogs contain a "User registered security info" event for
-      carol.nguyen@contoso.com at 2026-11-30 17:10 UTC, initiated from 192.0.2.88, adding an
-      Authenticator app. A method the attacker controls lets them return after the stolen session ends.
-      Activity names are derived from documentation, not verified.
+      Compare each row's time with the alert and its InitiatorIP with the replay IPs from the session
+      step. Here there are two rows: "User registered security info" on 2026-11-04 15:00 UTC from
+      198.51.100.23 (IPSeenBefore true), the user's own registration weeks before, and "User registered
+      security info" on 2026-11-30 17:10 UTC from 192.0.2.88 (IPSeenBefore false), adding an
+      Authenticator app fifty minutes after the flagged sign-in from the replay address. A method the
+      attacker controls lets them return after the stolen session ends; record it and remove it as part
+      of containment. The activity names come from the audit activity reference
+      (source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities); the IP field inside InitiatedBy is derived from documentation, not verified.
     may_mislead: >-
       A method added the same day may still be the user's own new phone, so tie it to the initiating
       IP before you call it the attacker's. A missing event does not mean no persistence: a changed
@@ -291,7 +422,37 @@ nodes:
       the audit event's InitiatedBy IP compared with the replay IPs, and helpdesk tickets for the user.
     outcomes:
       - id: method-recorded
-        label: "Method findings recorded (or recorded as none found); hand over"
+        label: "Method findings recorded (or recorded as none found); check for application consents"
+        next: scope-consent
+        close: null
+        evidence: null
+
+  - id: scope-consent
+    question: >-
+      Did the attacker grant an application access to the user's data, which would survive a session
+      revoke?
+    query: q07_oauth_consent
+    how_to_read: >-
+      Look for consents after the alert from the replay or alert IPs. Here there are three rows: a
+      "Consent to application" for Contoso Travel Planner (User.Read) on 2026-11-08 from the user's
+      routine 198.51.100.23, and on 2026-11-30 at 17:20 and 17:21 UTC "Consent to application" and "Add
+      delegated permission grant" for an app named Mail Archive Sync with Mail.Read, Mail.Send and
+      offline_access, from 192.0.2.88. Consent phishing grants a malicious application permissions to the
+      user's data (source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/protect-against-consent-phishing); an app holding mail permissions
+      keeps reading mail after the password is reset unless the grant is removed (derived from
+      documentation, not verified). Record the app, its permissions and its ID before you remove the grant.
+    may_mislead: >-
+      Users consent to ordinary apps all the time, and an app name can imitate a real product, so judge
+      by publisher, permissions, IP and time, not by the name. An empty result does not mean no app has
+      access: an admin may have consented for the whole tenant under another account, user consent may be
+      logged under an activity name this query does not list, or the attacker may rely on the session
+      alone (derived from documentation, not verified).
+    verify_with: >-
+      The enterprise application's page in Entra (publisher, permissions, users and sign-in activity),
+      the audit log for the same app ID, and the user's account of whether they recognise the app.
+    outcomes:
+      - id: consent-recorded
+        label: "Consent findings recorded (or recorded as none found); hand over"
         next: escalate-handover
         close: null
         evidence: null
@@ -331,13 +492,13 @@ nodes:
   - id: audit-mfa-method
     question: >-
       Was a new MFA or security-info method registered or changed after the flagged sign-in?
-    query: null
+    query: q06_mfa_registration
     how_to_read: >-
-      There is no fixed query for this step yet; an AuditLogs query is a future addition. Look in the
-      Entra audit log for the user for security-info registration or change events after the flagged
-      sign-in time, and note who initiated them and from which IP. A method registered from the
-      flagged IP or an unexplained IP is persistence. Activity names are derived from documentation,
-      not verified.
+      Read the security-info rows after the flagged sign-in time, with who initiated them and from which
+      IP. A method registered after the alert from the flagged IP or an IP with IPSeenBefore false that
+      you could not explain is persistence. A registration long before the alert from a routine IP is
+      the comparison row. The activity names come from the audit activity reference
+      (source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities); the IP field inside InitiatedBy is derived from documentation, not verified.
     may_mislead: >-
       Users register new methods for honest reasons: a new phone, a reinstalled Authenticator, a
       helpdesk reset, a registration campaign. The check that matters is the initiating IP and the time
@@ -357,6 +518,77 @@ nodes:
         evidence: null
       - id: no-unexplained-method
         label: "No new method, or only one the user added themselves from a routine IP"
+        next: audit-consent
+        close: null
+        evidence: null
+
+  - id: audit-consent
+    question: >-
+      No method change found. Did the user, or anyone from the flagged IP, grant an application access
+      after the flagged sign-in?
+    query: q07_oauth_consent
+    how_to_read: >-
+      Read the consent rows after the flagged sign-in. A consent from the flagged IP (IsAlertIP true) or
+      from an unexplained new IP, to an app the user and IT do not recognise, is persistence; mail or
+      offline_access permissions make it urgent. Consents from routine IPs to known internal apps are
+      the comparison rows. The activity names come from the audit activity reference
+      (source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities); where the permissions sit in TargetResources is derived from documentation,
+      not verified.
+    may_mislead: >-
+      A consent the user remembers giving can still be consent phishing: those attacks trick users into
+      granting the permissions themselves, so "yes, I did that" does not clear the app (source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/protect-against-consent-phishing).
+      An empty result does not clear the account: tenant-wide admin consents and other activity names
+      are not covered by this filter (derived from documentation, not verified).
+    verify_with: >-
+      The enterprise applications list for the user in Entra (publisher, permissions, consent date),
+      the audit log for the same app ID, and the user, reached on a directory number, confirming each
+      app by name.
+    outcomes:
+      - id: unexplained-consent
+        label: "An app was granted access from an unfamiliar IP, or the user or IT do not recognise it"
+        next: escalate-handover
+        close: null
+        evidence: null
+      - id: no-unexplained-consent
+        label: "No consent after the alert, or only apps the user and IT recognise from routine IPs"
+        next: device-check
+        close: null
+        evidence: null
+
+  - id: device-check
+    question: >-
+      Did the flagged sign-in come from a device the user owns, or from an unregistered machine on a
+      new IP?
+    query: q08_device_signals
+    how_to_read: >-
+      This query lists the user's successful sign-ins with no device ID or with device code, and puts
+      IPs the user had not used before the last 7 days first (IPSeenBefore false). Find the flagged IP:
+      a row with IPSeenBefore false, no operating system and a library or unfamiliar UserAgent is not
+      the user's phone. Rows with IPSeenBefore true and a phone operating system over many weeks are the
+      user's own unregistered devices. A deviceCode row needs the user to name the tool they used. Here
+      the flagged 203.0.113.77 row carries no device ID and RiskLevels medium, next to the user's phones
+      from 192.0.2.x and a device code sign-in to Microsoft Azure CLI from her routine IP. This step is
+      reached from the clear track: it checks the device of the flagged sign-in, it does not re-test the
+      replay that q02 already looked for.
+    may_mislead: >-
+      No device ID is common and honest for personal phones and home computers, so it only matters
+      together with a new IP and an unusual client. A device ID proves the sign-in came from a
+      registered device, not that the user was holding it. Device code is used honestly for command-line
+      tools and meeting-room devices, even though Microsoft calls it a high-risk method that can be part
+      of a phishing attack (source: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows). A risk level of none on a row is
+      not a clean result (derived from documentation, not verified).
+    verify_with: >-
+      The device inventory in Entra or Intune for any device ID the user claims, the user's account of
+      the devices and tools they used, taken on a directory phone number, and the raw sign-in record of
+      the flagged sign-in (DeviceDetail, UserAgent, AuthenticationProtocol).
+    outcomes:
+      - id: unregistered-unexplained
+        label: "The flagged sign-in came from an unregistered machine the user cannot name, or a device code sign-in nobody explains"
+        next: escalate-handover
+        close: null
+        evidence: null
+      - id: device-explained
+        label: "The flagged sign-in matches a device or tool the user names and the record backs it"
         next: weigh-evidence
         close: null
         evidence: null
@@ -368,7 +600,8 @@ nodes:
     query: null
     how_to_read: >-
       Confirm that each data source used above actually holds data for this user and window: both
-      sign-in tables, OfficeActivity and AuditLogs. Then check the user's risk detections and other
+      sign-in tables, OfficeActivity and AuditLogs, and that the session pivot (q05) was run with the real
+      SessionId of the flagged sign-in. Then check the user's risk detections and other
       alerts since the flagged sign-in. A missing source or another detection means you cannot close
       benign on this evidence. Then check the clock: if fewer than 48 hours have passed since the
       flagged sign-in, or a detection you would rely on (such as Attacker in the Middle) is not
@@ -427,8 +660,8 @@ nodes:
       it does not promise that every compromise produces one.
     verify_with: >-
       The user's risk detections and risk history in Entra ID Protection, other alerts for the user in
-      Defender or Sentinel, fresh results of q02 and q03, and the audit log for security-info changes
-      since your first look.
+      Defender or Sentinel, fresh results of q02, q03, q06 and q07, and q05 for any new
+      session ID, since your first look.
     outcomes:
       - id: still-clean
         label: "48 hours passed, rechecks clean, licence gaps written into the case: confirm with the user"
@@ -483,8 +716,11 @@ nodes:
           tenant collects them, and each channel you could not check (for example SMS or QR codes on
           a personal phone) listed by name as not checked, covered by the user's statement only; q02
           shows no new IP after the flagged sign-in, or each new IP has a matching record; q03 shows
-          no inbox rule created or changed from an unfamiliar IP; the Entra audit log shows no
-          security-info change the user does not recognise; the sign-in tables, OfficeActivity and
+          no inbox rule created or changed from an unfamiliar IP; q04 shows no other user on the flagged
+          IP, or each one is explained; q05 shows the flagged session only on the flagged IP and the
+          user's own client; q06 shows no security-info change the user does not recognise; q07 shows no
+          application consent the user and IT do not recognise; q08 shows the flagged sign-in on a device
+          or tool the user named; the sign-in tables, OfficeActivity and
           AuditLogs were confirmed to hold data for this user and window; at least 48 hours have
           elapsed since the flagged sign-in, with the elapsed hours written in the case; there is no
           shortcut: if you cannot wait, do not close benign, hand over through escalate-handover with
@@ -505,16 +741,21 @@ nodes:
     how_to_read: >-
       Some routes reach this step early (the user admits a link, an unexplained IP, a suspicious rule,
       a data gap or detection, a lure not ruled out) and skip later checks. Before handing over, if
-      the mailbox-rule check (q03) or the MFA-method audit check was not done on your route, run it
-      now, or hand it over explicitly marked "not checked". Hand over a list with "checked" or "not
+      the mailbox-rule check (q03), the MFA-method audit check (q06), the consent check (q07) or the IP
+      pivot (q04) was not done on your route, run it now, or hand it over explicitly marked "not
+      checked". Hand over a list with "checked" or "not
       checked" next to each item, and the finding for each checked one: the user; the flagged
-      sign-in (time, IP, country, user agent); sign-in history (q01) with every new IP; replay check
-      (q02) with times, sign-in table and user agent per new IP; inbox rule check (q03) with time,
-      ClientIP, forward target, actions and rule name; MFA-method audit check with time, initiating
-      IP and method; other risk detections reviewed; the user's statement and when it was taken;
+      sign-in (time, IP, country, user agent, SessionId, CorrelationId); sign-in history (q01) with every
+      new IP; IP pivot (q04) with every other user on the flagged IP and whether they succeeded; session
+      chain (q05) with each IP, client and resource the session reached; replay check (q02) with times,
+      sign-in table and user agent per new IP; inbox rule check (q03) with time, ClientIP, forward
+      target, actions and rule name; MFA-method audit check (q06) with time, initiating IP and method;
+      consent check (q07) with app name, app ID and permissions; device check (q08) for the flagged
+      sign-in; other risk detections reviewed; the user's statement and when it was taken;
       and which data sources were missing or incomplete. Contain according to your playbook, in agreement with incident response. Microsoft's token theft
       playbook lists revoking tokens, resetting passwords, disabling added credentials and devices,
-      and disabling suspicious email rules as remediation steps
+      and disabling suspicious email rules as remediation steps; removing an application grant found in
+      q07 is part of the same clean-up (derived from documentation, not verified)
       (source: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft).
     may_mislead: >-
       Do not rely on a password reset alone; revoke sessions as well. Even after revocation, Microsoft

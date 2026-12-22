@@ -1,0 +1,26 @@
+// ---- Inputs from your alert: replace these values ----
+// The user named in the alert (user principal name).
+let user = "carol.nguyen@contoso.com";
+// The IP address of the flagged sign-in.
+let alert_ip = "203.0.113.77";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let known_ips = union SigninLogs, AADNonInteractiveUserSignInLogs
+    | where UserPrincipalName == user
+    | where TimeGenerated between ((anchor - 30d) .. (anchor - 7d))
+    | distinct IPAddress;
+AuditLogs
+| where TimeGenerated > anchor - 30d
+| where OperationName in ("User registered security info", "User changed default security info",
+    "User deleted security info", "User updated security info", "User registered all required security info",
+    "Admin registered security info", "Admin updated security info", "Admin deleted security info")
+| extend Initiator = tostring(parse_json(tostring(InitiatedBy)).user.userPrincipalName),
+    InitiatorIP = tostring(parse_json(tostring(InitiatedBy)).user.ipAddress),
+    Target = tostring(parse_json(tostring(TargetResources))[0].userPrincipalName)
+| where Initiator == user or Target == user
+| extend IsAlertIP = isnotempty(alert_ip) and InitiatorIP == alert_ip,
+    IPSeenBefore = InitiatorIP in (known_ips)
+| project TimeGenerated, OperationName, Result, Initiator, Target, InitiatorIP, IsAlertIP, IPSeenBefore,
+    LoggedByService, AdditionalDetails
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

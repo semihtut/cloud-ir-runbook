@@ -4,6 +4,17 @@ why: >-
   Attackers who reach a mailbox often add a forwarding or delete rule to hide replies and exfiltrate
   mail. This query lists inbox rule operations by the user from OfficeActivity. OfficeActivity
   operation and Parameters values are derived from documentation, not verified against a live tenant.
+pivot_why: >-
+  We pivot on the user because mailbox changes are logged against the mailbox owner, whatever IP or
+  session made them. The question is whether rules that forward, move or delete mail were created
+  around the alert time. You expect to learn whether the attacker set up mail persistence. It does not
+  prove who created the rule; only the ClientIP and the time, compared with the replay IPs, link it to
+  the attacker.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record). OfficeActivity stores it in UserId.
 how_to_read: >-
   Compare ClientIP with the unfamiliar addresses found earlier and check the time against the first
   suspicious sign-in. In Parameters, look for forwarding (ForwardTo, RedirectTo) to an outside or

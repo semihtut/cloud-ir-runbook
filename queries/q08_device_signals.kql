@@ -1,0 +1,29 @@
+// ---- Inputs from your alert: replace these values ----
+// The user named in the alert (user principal name).
+let user = "carol.nguyen@contoso.com";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let interactive = SigninLogs
+    | where UserPrincipalName == user
+    | where TimeGenerated > anchor - 30d
+    | extend Source = "SigninLogs", DeviceDetail = tostring(DeviceDetail);
+let noninteractive = AADNonInteractiveUserSignInLogs
+    | where UserPrincipalName == user
+    | where TimeGenerated > anchor - 30d
+    | extend Source = "AADNonInteractiveUserSignInLogs", DeviceDetail = tostring(DeviceDetail);
+let known_ips = union interactive, noninteractive
+    | where TimeGenerated < anchor - 7d
+    | distinct IPAddress;
+union interactive, noninteractive
+| where ResultType == "0"
+| extend DeviceId = tostring(parse_json(DeviceDetail).deviceId),
+    OperatingSystem = tostring(parse_json(DeviceDetail).operatingSystem)
+| where isempty(DeviceId) or AuthenticationProtocol == "deviceCode"
+| summarize SignIns = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),
+    Apps = strcat_array(make_set(AppDisplayName), ", "),
+    RiskLevels = strcat_array(make_set(RiskLevelDuringSignIn), ", "),
+    RiskStates = strcat_array(make_set(RiskState), ", ")
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by IPAddress, Location, Source, AuthenticationProtocol, OperatingSystem, UserAgent
+| extend IPSeenBefore = IPAddress in (known_ips)
+| order by IPSeenBefore asc, LastSeen desc

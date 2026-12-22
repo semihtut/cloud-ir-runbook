@@ -24,7 +24,10 @@ from pipeline.schemas import TABLE_COLUMNS
 DB = "NetDefaultDB"
 DEFAULT_ENDPOINT = "http://localhost:8080"
 TAG_COLUMN = "_tag"
-_META_FIELDS = ("id", "title", "why", "how_to_read", "may_mislead", "adapt_note")
+_META_FIELDS = ("id", "title", "why", "pivot_why", "how_to_read", "may_mislead", "adapt_note")
+INPUTS_START = "// ---- Inputs from your alert: replace these values ----"
+INPUTS_END = "// ---- End of inputs ----"
+_INPUT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _ANCHOR_RE = re.compile(r"^let anchor = datetime\([^)]*\);", re.MULTILINE)
 _INGEST_BATCH = 200
 WAIT_TIMEOUT_S = 120
@@ -44,9 +47,11 @@ class Query:
     id: str
     title: str
     why: str
+    pivot_why: str
     how_to_read: str
     may_mislead: str
     adapt_note: str
+    inputs: tuple[dict[str, str], ...]
     tag: str | None
     min_rows: int
     kql: str
@@ -85,12 +90,36 @@ def load_queries(queries_dir: Path) -> list[Query]:
         if not kql_path.exists():
             raise RecordError(f"{yml.name}: missing {kql_path.name}")
         kql = kql_path.read_text(encoding="utf-8")
+        inputs = _check_inputs(yml.name, meta.get("inputs"), kql)
         queries.append(Query(
             **{f: str(meta[f]).strip() if f != "id" else str(meta[f]) for f in _META_FIELDS},
-            tag=expects["tag"], min_rows=int(expects["min_rows"]), kql=kql,
+            inputs=inputs, tag=expects["tag"], min_rows=int(expects["min_rows"]), kql=kql,
             display_kql=_ANCHOR_RE.sub("let anchor = now();", _SYNTHETIC_RE.sub("", kql)),
         ))
     return queries
+
+
+def _check_inputs(name: str, raw, kql: str) -> tuple[dict[str, str], ...]:
+    """`inputs` must be a non-empty list of {name, from_alert}; each name is a `let` in the KQL input block."""
+    if not isinstance(raw, list) or not raw:
+        raise RecordError(f"{name}: missing metadata field 'inputs' (a non-empty list)")
+    lines = kql.splitlines()
+    if INPUTS_START not in lines or INPUTS_END not in lines or lines.index(INPUTS_START) != 0:
+        raise RecordError(f"{name}: the KQL must start with the inputs block ({INPUTS_START!r} ... {INPUTS_END!r})")
+    block = lines[1:lines.index(INPUTS_END)]
+    out = []
+    for i, entry in enumerate(raw):
+        if not isinstance(entry, dict) or set(entry) != {"name", "from_alert"}:
+            raise RecordError(f"{name}: inputs[{i}] needs exactly 'name' and 'from_alert'")
+        n, src = entry["name"], entry["from_alert"]
+        if not isinstance(n, str) or not _INPUT_NAME_RE.match(n):
+            raise RecordError(f"{name}: inputs[{i}] 'name' must be a lowercase identifier, got {n!r}")
+        if not isinstance(src, str) or not src.strip():
+            raise RecordError(f"{name}: inputs[{i}] 'from_alert' must be non-blank")
+        if not any(ln.startswith(f"let {n} = ") for ln in block):
+            raise RecordError(f"{name}: input {n!r} is not declared as 'let {n} = ...;' in the inputs block")
+        out.append({"name": n, "from_alert": " ".join(src.split())})
+    return tuple(out)
 
 
 def _check(q: Query, columns: list[tuple[str, str]], rows: list[list]) -> tuple[list, list]:

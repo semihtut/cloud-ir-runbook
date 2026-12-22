@@ -1,0 +1,48 @@
+id: q05_session_pivot
+title: Which sign-ins carry the flagged session, in time order?
+why: >-
+  SessionId is the ID of the session generated during the sign-in, and CorrelationId is an identifier
+  the client sends when the sign-in starts, described as the ID that provides the sign-in trail
+  (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs;
+  source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadnoninteractiveusersigninlogs).
+  This query follows both IDs from the flagged sign-in across the interactive and non-interactive
+  tables, so you see the chain that the session produced: which IPs, clients, apps and resources it
+  reached.
+pivot_why: >-
+  We pivot on the session because the IP changes when a stolen session is replayed but the session ID
+  can stay the same, so it is the entity that links the phished sign-in to the attacker's later use
+  (that a replayed session keeps its SessionId is derived from documentation, not verified). The
+  question is where else this exact session showed up. You expect to learn whether the session was
+  used from a second IP or client, and which resources it reached. It does not prove that every row
+  is the attacker: the user's own browser keeps using the same session, and an attacker who signs in
+  fresh gets a new session that this query will not show.
+inputs:
+  - name: session_id
+    from_alert: >-
+      SessionId on the flagged sign-in record (open the sign-in linked from the risk detection and
+      read SessionId, or query SigninLogs for the alert user, IP and time).
+  - name: correlation_id
+    from_alert: >-
+      CorrelationId of the same flagged sign-in record. Leave it empty ("") if you only have the
+      session ID; the query then matches on SessionId alone.
+how_to_read: >-
+  Read the rows in time order. MatchedOn says which ID matched: "both" rows belong to the flagged
+  sign-in trail, "SessionId" rows are later use of the same session. The first row should be the
+  flagged sign-in itself. Then look for the same session from a different IPAddress or a library
+  UserAgent such as python-requests, minutes later: one session used from two countries and two
+  clients is the replay pattern. ResourceDisplayName shows what the session reached (mail, files).
+  ResultType 0 means success (source: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs).
+may_mislead: >-
+  Same session, different IP is not always theft: a laptop that moves from office Wi-Fi to a phone
+  hotspot or a VPN keeps its session, so match the client and country as well as the IP. An empty
+  result can mean the ID was copied wrongly, that the session is older than the 30-day window, or that
+  the non-interactive table is not collected; it does not clear the account. How session and
+  correlation IDs behave across token refreshes is derived from documentation, not verified, and may
+  differ between clients.
+adapt_note: >-
+  Ingestion differs per company, adapt carefully. SessionId and CorrelationId must be present in your
+  sign-in export; older connectors or custom pipelines may drop them. Paste the IDs exactly, without
+  braces. The recorded run uses a fixed anchor date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: aitm_replay
+  min_rows: 3

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TREE = ROOT / "runbook/unfamiliar-signin/tree.yml"
 UNVERIFIED = "derived from documentation, not verified"
 DOUBTS = ("MFA", "VPN", "same country", "48 hours", "mobile carrier")
-REQUIRED_QUERIES = {"q01_user_signins_30d", "q02_replay_signals", "q03_inbox_rules"}
+REQUIRED_QUERIES = {"q01_user_signins_30d", "q02_replay_signals", "q03_inbox_rules", "q04_ip_pivot",
+                    "q05_session_pivot", "q06_mfa_registration", "q07_oauth_consent", "q08_device_signals"}
 
 
 def test_first_alert_is_valid_and_covers_doubts():
@@ -36,7 +37,8 @@ def test_first_alert_is_valid_and_covers_doubts():
     assert {"benign", "escalate"} <= closes
 
     by_id = {q.id: q for q in queries}
-    for qid in ("q02_replay_signals", "q03_inbox_rules"):
+    for qid in ("q02_replay_signals", "q03_inbox_rules", "q04_ip_pivot", "q05_session_pivot",
+                "q06_mfa_registration", "q07_oauth_consent", "q08_device_signals"):
         q = by_id[qid]
         text = " ".join((q.why, q.how_to_read, q.may_mislead, q.adapt_note))
         assert UNVERIFIED in text, f"{qid} text lacks the unverified label"
@@ -77,6 +79,20 @@ CLAIM_FIELDS = [
     ("weigh-evidence", "may_mislead"),
     ("recheck-later", "may_mislead"),
     ("mailbox-persistence", "how_to_read"),
+    ("alert-entities", "how_to_read"),
+    ("alert-entities", "may_mislead"),
+    ("ip-pivot", "how_to_read"),
+    ("ip-pivot", "may_mislead"),
+    ("session-chain", "how_to_read"),
+    ("session-chain", "may_mislead"),
+    ("scope-mfa-method", "how_to_read"),
+    ("audit-mfa-method", "how_to_read"),
+    ("scope-consent", "how_to_read"),
+    ("scope-consent", "may_mislead"),
+    ("audit-consent", "how_to_read"),
+    ("audit-consent", "may_mislead"),
+    ("device-check", "may_mislead"),
+    ("device-agent", "may_mislead"),
 ]
 
 
@@ -108,34 +124,52 @@ def test_outcomes_route_differently():
 
 
 def test_scenario_path_reaches_escalate():
-    out = _walk(_nodes(), "triage", [
+    out = _walk(_nodes(), "alert-entities", [
+        ("alert-entities", "entities-noted"),
         ("triage", "noted"),
         ("sign-in-context", "flagged-ip-new"),
-        ("mfa-doubt", "mfa-not-conclusive"),
-        ("replay-signals", "scripted-replay"),
+        ("ip-pivot", "shared-infra"),
+        ("session-chain", "session-reused"),
         ("scope-mailbox", "rule-recorded"),
         ("scope-mfa-method", "method-recorded"),
+        ("scope-consent", "consent-recorded"),
         ("escalate-handover", "escalated"),
     ])
     assert out["close"] == "escalate"
+    # the slower route through MFA doubt and the replay query still reaches the same scoping
+    out = _walk(_nodes(), "sign-in-context", [
+        ("sign-in-context", "flagged-ip-new"),
+        ("ip-pivot", "only-this-user"),
+        ("mfa-doubt", "mfa-not-conclusive"),
+        ("session-chain", "session-stays"),
+        ("replay-signals", "scripted-replay"),
+        ("scope-mailbox", "rule-recorded"),
+    ])
+    assert out["next"] == "scope-mfa-method"
 
 
 def test_vpn_travel_path_reaches_evidence_gated_benign_close():
     nodes = _nodes()
-    out = _walk(nodes, "triage", [
+    out = _walk(nodes, "alert-entities", [
+        ("alert-entities", "entities-noted"),
         ("triage", "noted"),
         ("sign-in-context", "flagged-ip-new"),
+        ("ip-pivot", "only-this-user"),
         ("mfa-doubt", "mfa-not-conclusive"),
+        ("session-chain", "session-stays"),
         ("replay-signals", "plausible-new-ip"),
         ("verify-explanation", "explanation-backed"),
         ("mailbox-persistence", "no-suspicious-rule"),
         ("audit-mfa-method", "no-unexplained-method"),
+        ("audit-consent", "no-unexplained-consent"),
+        ("device-check", "device-explained"),
         ("weigh-evidence", "sources-complete"),
         ("confirm-with-user", "confirmed-benign"),
     ])
     assert out["close"] == "benign"
     ev = out["evidence"]
-    for needed in ("directory number", "did not open a link", "message trace", "VPN log", "q02", "q03"):
+    for needed in ("directory number", "did not open a link", "message trace", "VPN log", "q02", "q03",
+                   "q04", "q05", "q06", "q07", "q08"):
         assert needed in ev, f"benign evidence lacks {needed!r}"
     # "yes, that was me" alone must not close: a lure outcome escalates
     lure = next(o for o in nodes["confirm-with-user"]["outcomes"] if o["id"] == "lure-not-ruled-out")
@@ -144,8 +178,8 @@ def test_vpn_travel_path_reaches_evidence_gated_benign_close():
 
 def test_established_ip_branch_is_honest():
     n = _nodes()["device-agent"]
-    assert n["query"] is None
-    assert "future addition" in n["how_to_read"]
+    assert n["query"] == "q08_device_signals"
+    assert "future addition" not in n["how_to_read"]
     assert "q02" in n["how_to_read"] and "q01" in n["how_to_read"]
     assert "NAT" in n["may_mislead"]
 
@@ -189,7 +223,8 @@ def test_benign_evidence_covers_lure_channels():
 
 def test_handover_marks_skipped_checks():
     text = _nodes()["escalate-handover"]["how_to_read"]
-    for needed in ("q03", "MFA-method audit", '"not checked"', '"checked"'):
+    for needed in ("q03", "MFA-method audit", '"not checked"', '"checked"', "q04", "q05", "q06", "q07", "q08",
+                   "SessionId"):
         assert needed in text, f"escalate-handover lacks {needed!r}"
 
 
@@ -207,3 +242,37 @@ def test_readme_does_not_claim_pages_were_opened():
     assert "Human verification of every page" in readme
     n_urls = readme.count("\n- https://learn.microsoft.com/")
     assert n_urls >= 1 and readme.count("Verified by a human: [ ]") == n_urls
+
+
+def test_tree_starts_with_the_three_alert_entities():
+    tree = _tree()
+    assert tree["start"] == "alert-entities"
+    n = _nodes()["alert-entities"]
+    assert n["query"] is None
+    text = n["how_to_read"]
+    for needed in ("user", "IP address", "SessionId", "CorrelationId", "pivot",
+                   "carol.nguyen@contoso.com", "203.0.113.77", "b92b9844-8948-5938-a48d-2e9a9b71c41c"):
+        assert needed in text, f"alert-entities lacks {needed!r}"
+    assert [o["next"] for o in n["outcomes"]] == ["triage"]
+
+
+def test_no_node_still_promises_a_future_query():
+    for n in _tree()["nodes"]:
+        assert "future addition" not in n["how_to_read"], n["id"]
+
+
+def test_reused_queries_say_what_they_do_not_show():
+    nodes = _nodes()
+    # q07 and q08 are used on both tracks; the clear-track node states its narrower purpose
+    assert nodes["device-check"]["query"] == nodes["device-agent"]["query"] == "q08_device_signals"
+    assert "does not re-test the" in nodes["device-check"]["how_to_read"]
+    assert nodes["scope-consent"]["query"] == nodes["audit-consent"]["query"] == "q07_oauth_consent"
+
+
+def test_every_query_explains_its_pivot_and_inputs():
+    by_id = {q.id: q for q in load_queries(ROOT / "queries")}
+    for qid in REQUIRED_QUERIES:
+        q = by_id[qid]
+        assert q.pivot_why.startswith("We pivot on"), qid
+        assert "does not prove" in q.pivot_why, qid
+        assert q.inputs and all(i["from_alert"] for i in q.inputs), qid

@@ -5,12 +5,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+import re
+
 import yaml
 
 from pipeline.identity import USERS, is_allowed_ip
 
 KINDS = ("signin", "noninteractive", "audit", "office")
 _KNOWN_UPNS = {u.upn for u in USERS}
+_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_GUID_EXTRAS = ("session_id", "correlation_id", "device_id")
+# AuthenticationProtocol values listed in the SigninLogs table reference.
+AUTH_PROTOCOLS = ("none", "oAuth2", "ropc", "wsFederation", "saml20", "deviceCode")
 
 
 class ScenarioError(ValueError):
@@ -69,8 +75,14 @@ def _parse_step(i: int, raw: Any, window_days: int) -> Step:
             raise fail(key, "must be a string")
     if not _is_int(raw.get("result_type", 0)):
         raise fail("result_type", "must be an integer")
-    if not isinstance(raw.get("extra", {}), dict):
+    extra = raw.get("extra", {})
+    if not isinstance(extra, dict):
         raise fail("extra", "must be a mapping")
+    for key in _GUID_EXTRAS:
+        if key in extra and not (isinstance(extra[key], str) and _GUID.match(extra[key])):
+            raise fail(f"extra.{key}", f"must be a lowercase GUID string, got {extra[key]!r}")
+    if "auth_protocol" in extra and extra["auth_protocol"] not in AUTH_PROTOCOLS:
+        raise fail("extra.auth_protocol", f"must be one of {', '.join(AUTH_PROTOCOLS)}, got {extra['auth_protocol']!r}")
     return Step(**raw)
 
 

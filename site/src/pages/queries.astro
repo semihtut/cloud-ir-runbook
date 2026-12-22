@@ -7,13 +7,15 @@ const list = Object.values(queries as Record<string, any>);
 <Layout title="KQL query library | Cloud IR Runbook">
   <h1>KQL query library</h1>
   <p class="lead">
-    Every query used in the runbook, ready to copy. No account needed. Each one says why it exists, how to read its
-    result and what can mislead you.
+    Every query used in the runbook, ready to copy. No account needed. Each one starts with an input block for the
+    entities from your alert (user, IP address, session ID), and says why it pivots on them, how to read its result
+    and what can mislead you.
   </p>
   <aside class="disclaimer" role="note">
     <strong>Ingestion differs per company; adapt these queries before you run them.</strong>
     Table names, columns, retention and what is ingested at all vary between organisations. The queries below use a
-    fictional user (carol.nguyen@contoso.com) and a fixed anchor date; replace both.
+    fictional user (carol.nguyen@contoso.com), IP, session ID and a fixed anchor date; replace the values in the
+    input block with the ones from your alert.
   </aside>
   {list.map((q) => <QueryBlock nodeId="library" query={q} copyOnly />)}
 </Layout>

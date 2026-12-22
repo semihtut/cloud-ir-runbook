@@ -1,0 +1,87 @@
+{
+  "columns": [
+    {
+      "name": "UserPrincipalName",
+      "type": "string"
+    },
+    {
+      "name": "IsAlertUser",
+      "type": "bool"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "Successes",
+      "type": "long"
+    },
+    {
+      "name": "Failures",
+      "type": "long"
+    },
+    {
+      "name": "ResultTypes",
+      "type": "string"
+    },
+    {
+      "name": "Apps",
+      "type": "string"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    }
+  ],
+  "rows": [
+    [
+      "carol.nguyen@contoso.com",
+      true,
+      "SigninLogs",
+      1,
+      0,
+      "0",
+      "Office365",
+      "2026-11-30T16:20:00Z",
+      "2026-11-30T16:20:00Z"
+    ],
+    [
+      "frank.novak@contoso.com",
+      false,
+      "SigninLogs",
+      1,
+      0,
+      "0",
+      "Office365",
+      "2026-11-30T16:10:00Z",
+      "2026-11-30T16:10:00Z"
+    ],
+    [
+      "alice.martin@contoso.com",
+      false,
+      "SigninLogs",
+      0,
+      1,
+      "50126",
+      "Office365",
+      "2026-11-30T15:50:00Z",
+      "2026-11-30T15:50:00Z"
+    ],
+    [
+      "bob.keller@contoso.com",
+      false,
+      "SigninLogs",
+      0,
+      1,
+      "50126",
+      "Office365",
+      "2026-11-30T15:58:00Z",
+      "2026-11-30T15:58:00Z"
+    ]
+  ],
+  "rowCount": 4
+}

@@ -10,8 +10,9 @@ Write the decision tree and query metadata for one alert, following the content 
 ## Inputs
 - The scenario `scenarios/<alert_name>.yml` and the generated logs (`python -m pipeline generate ...`).
 - The contract: `pipeline/contract.py` (node fields, outcome rules). Read it, do not guess it.
-- `pipeline/record.py` (query metadata fields: `id`, `title`, `why`, `how_to_read`, `may_mislead`, `adapt_note`,
-  `expects` with `tag` and `min_rows`; the `.kql` file sits next to the `.yml`).
+- `pipeline/record.py` (query metadata fields: `id`, `title`, `why`, `pivot_why`, `inputs`, `how_to_read`,
+  `may_mislead`, `adapt_note`, `expects` with `tag` and `min_rows`; the `.kql` file sits next to the `.yml` and
+  opens with the alert-entity input block; see "Query files" in `docs/MAINTAINING.md`).
 - Existing examples: `runbook/unfamiliar-signin/tree.yml`, `runbook/unfamiliar-signin/README.md`,
   `queries/q01_user_signins_30d.yml` and `.kql`.
 - Microsoft documentation pages you have actually opened in this session.

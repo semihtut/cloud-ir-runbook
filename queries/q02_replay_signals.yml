@@ -5,6 +5,17 @@ why: >-
   never used before, often from a scripted client. This query keeps only sign-ins in the last 7 days
   from IPs that do not appear earlier in the 30-day window, across both interactive and non-interactive
   tables.
+pivot_why: >-
+  We pivot on the user, not on the alert IP, because a stolen session can be replayed from a
+  different address than the one that was flagged (derived from documentation, not verified). The question is which addresses first appeared for
+  this user in the last week. You expect to learn whether the account was used from other new places
+  right after the alert. It does not prove that the same session was used; the session pivot (q05)
+  ties rows to the flagged session, this query only shows new addresses.
+inputs:
+  - name: user
+    from_alert: >-
+      The user principal name in the alert (the "User" entity of the risk detection, or
+      UserPrincipalName on the flagged sign-in record).
 how_to_read: >-
   Read the rows in time order, then the UserAgent and Source columns. A non-interactive row from a
   library user agent such as python-requests, minutes after an interactive sign-in from a different new

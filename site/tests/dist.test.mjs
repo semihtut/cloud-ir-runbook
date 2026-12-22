@@ -162,6 +162,45 @@ test("query library lists every query as copy-only KQL", () => {
   assert.ok(html.includes("adapt"));
 });
 
+/** Text between an h5 heading and the next <pre class="kql">, for each query block of a page. */
+const inputBlocks = (html) =>
+  [...html.matchAll(/<h5>Inputs from your alert<\/h5>([\s\S]*?)<pre class="kql"/g)].map((m) => m[1]);
+
+test("every query block lists its alert inputs and the pivot reason above the KQL", () => {
+  const queries = data("queries.json");
+  for (const [page, copyOnly] of [[alertPage(), false], [read("queries/index.html"), true]]) {
+    const blocks = inputBlocks(page);
+    const expected = copyOnly ? Object.keys(queries).length : queryNodes().length;
+    assert.equal(blocks.length, expected, copyOnly ? "queries page" : "alert page");
+    const text = blocks.map((b) => pageText(b)).join(" | ");
+    for (const q of Object.values(queries)) {
+      assert.ok(q.inputs.length > 0 && q.pivot_why, q.id);
+      for (const i of q.inputs) {
+        assert.ok(text.includes(`${i.name}: ${squash(i.from_alert)}`), `${q.id} input ${i.name}`);
+      }
+      assert.ok(text.includes(squash(q.pivot_why)), `${q.id} pivot_why`);
+    }
+    for (const b of blocks) assert.ok(b.indexOf("Why this pivot") > b.indexOf("data-inputs"), "inputs come first");
+  }
+});
+
+test("every copied query opens with the input block", () => {
+  for (const q of Object.values(data("queries.json"))) {
+    assert.ok(q.display_kql.startsWith("// ---- Inputs from your alert: replace these values ----"), q.id);
+    assert.ok(q.display_kql.includes("// ---- End of inputs ----"), q.id);
+    for (const i of q.inputs) assert.ok(q.display_kql.includes(`let ${i.name} = `), `${q.id} ${i.name}`);
+  }
+});
+
+test("the runbook uses all eight queries", () => {
+  const used = new Set(queryNodes().map((n) => n.query));
+  for (const id of ["q01_user_signins_30d", "q02_replay_signals", "q03_inbox_rules", "q04_ip_pivot",
+    "q05_session_pivot", "q06_mfa_registration", "q07_oauth_consent", "q08_device_signals"]) {
+    assert.ok(used.has(id), id);
+  }
+  assert.equal(data("trees.json")[0].start, "alert-entities");
+});
+
 test("footer states synthetic logs and licences", () => {
   const html = read("index.html");
   assert.ok(html.includes("MIT"));
@@ -203,7 +242,7 @@ test("build-data fails clearly when a referenced query has no result file", () =
       cwd: siteDir, env: { ...process.env, FIXTURES: "", RESULTS_DIR: dir }, encoding: "utf8",
     });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /build-data: .*query q0[23]_\w+ has no result file/);
+    assert.match(r.stderr, /build-data: .*query q0[2-8]_\w+ has no result file/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

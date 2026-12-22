@@ -125,3 +125,17 @@ def test_malformed_yaml_names_path(tmp_path):
     path = _raw(tmp_path, "name: [unclosed\n")
     with pytest.raises(ScenarioError, match="raw.yml"):
         load_scenario(path)
+
+
+def test_session_and_device_extras_must_be_guids(tmp_path):
+    ok = "b92b9844-8948-5938-a48d-2e9a9b71c41c"
+    load_scenario(_write(tmp_path, [_step(extra={"session_id": ok, "correlation_id": ok, "device_id": ok})]))
+    for key in ("session_id", "correlation_id", "device_id"):
+        with pytest.raises(ScenarioError, match=f"extra.{key}"):
+            load_scenario(_write(tmp_path, [_step(extra={key: "not-a-guid"})]))
+
+
+def test_auth_protocol_extra_must_be_documented_value(tmp_path):
+    load_scenario(_write(tmp_path, [_step(extra={"auth_protocol": "deviceCode"})]))
+    with pytest.raises(ScenarioError, match="auth_protocol"):
+        load_scenario(_write(tmp_path, [_step(extra={"auth_protocol": "magic"})]))

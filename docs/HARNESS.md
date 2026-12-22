@@ -37,7 +37,8 @@ The roles are written procedures (prompts). Nothing in the repo launches them au
 
 - Scenario: YAML read by `pipeline/scenario.py` (`name`, `seed`, `window_days`, `steps`).
 - Logs: four CSVs from `python -m pipeline generate <scenario> <out_dir>`, which also runs the guard on them.
-- Queries: `queries/<id>.yml` metadata plus `<id>.kql`; lines ending `// @synthetic` are stripped for display.
+- Queries: `queries/<id>.yml` metadata (including `inputs` and `pivot_why`) plus `<id>.kql`, which opens with the
+  alert-entity input block; lines ending `// @synthetic` are stripped for display.
 - Tree: `runbook/<alert>/tree.yml`, checked by `python -m pipeline contract <tree>`.
 - Results: `python -m pipeline record <logs_dir> <out_dir>` writes JSON (needs Kustainer; CI does it).
 - Review: the Skeptic returns a bullet list `- [Important|Minor] <node id>: ...`; an empty list means accepted.
