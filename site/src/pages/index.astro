@@ -30,7 +30,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     {(trees as any[]).map((t) => (
       <li>
         <a href={`${base}/alerts/${t.alert}`}>{t.title}</a>
-        <p>Microsoft Entra ID Protection alert. A decision tree of {t.nodes.length} steps ending in escalation or a benign close backed by evidence.</p>
+        <p>{t.source ?? "Microsoft Entra ID Protection alert"}. A decision tree of {t.nodes.length} steps ending in escalation or a benign close backed by evidence.</p>
       </li>
     ))}
   </ul>

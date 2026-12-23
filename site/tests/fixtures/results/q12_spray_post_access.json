@@ -1,0 +1,97 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "Operation",
+      "type": "string"
+    },
+    {
+      "name": "IP",
+      "type": "string"
+    },
+    {
+      "name": "FromAlertIP",
+      "type": "bool"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-24T03:40:00Z",
+      "AuditLogs",
+      "User registered security info",
+      "192.0.2.201",
+      true
+    ],
+    [
+      "2026-11-24T03:45:00Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "192.0.2.203",
+      false
+    ],
+    [
+      "2026-11-26T07:46:40Z",
+      "OfficeActivity",
+      "MessageSent",
+      "192.0.2.18",
+      false
+    ],
+    [
+      "2026-11-26T12:00:14Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "203.0.113.34",
+      false
+    ],
+    [
+      "2026-11-27T07:50:56Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "203.0.113.34",
+      false
+    ],
+    [
+      "2026-11-28T06:45:31Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "203.0.113.34",
+      false
+    ],
+    [
+      "2026-11-28T08:35:42Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "203.0.113.34",
+      false
+    ],
+    [
+      "2026-11-30T11:54:59Z",
+      "OfficeActivity",
+      "MessageSent",
+      "192.0.2.18",
+      false
+    ],
+    [
+      "2026-12-02T08:20:19Z",
+      "OfficeActivity",
+      "FileAccessed",
+      "192.0.2.18",
+      false
+    ],
+    [
+      "2026-12-02T08:28:30Z",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      "192.0.2.18",
+      false
+    ]
+  ],
+  "rowCount": 10
+}

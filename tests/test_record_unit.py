@@ -139,7 +139,9 @@ def test_shipped_query_is_structurally_valid(q):
     assert tables and tables <= set(schemas.TABLE_COLUMNS)
     assert ("_tag" in kql) == (q.tag is not None)
     assert "$table" not in kql
-    assert "carol.nguyen@contoso.com" in kql or "b92b9844-8948-5938-a48d-2e9a9b71c41c" in kql
+    for value in re.findall(r'^let \w+ = "([^"]+)";', "\n".join(block), re.M):
+        if "@" in value:
+            assert value not in body, "the body uses the input variables, not literals"
     assert "carol.nguyen@contoso.com" not in body, "the body uses the input variables, not literals"
     assert "ingestion differs per company" in q.adapt_note.lower()
     for text in (q.why, q.pivot_why, q.how_to_read, q.may_mislead, q.adapt_note):

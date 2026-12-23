@@ -27,7 +27,8 @@ const decode = (s) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const squash = (s) => s.replace(/\s+/g, " ").trim();
 const label = (n) => `${n} ${n === 1 ? "record" : "records"} · pre-recorded on synthetic data`;
-const queryNodes = () => data("trees.json")[0].nodes.filter((n) => n.query);
+const unfamiliar = () => data("trees.json").find((t) => t.alert === "unfamiliar-signin");
+const queryNodes = () => unfamiliar().nodes.filter((n) => n.query);
 /** Visible text of the page: drop the embedded JSON, turn paragraph ends into spaces, strip tags, decode. */
 const pageText = (html) =>
   squash(decode(html.replace(/<script type="application\/json"[\s\S]*?<\/script>/, "").replace(/<\/p>/g, " ").replace(/<[^>]+>/g, "")));
@@ -96,7 +97,7 @@ test("Run and Copy buttons exist for every query block", () => {
 
 test("per-node text of every node appears in the alert page", () => {
   const text = pageText(alertPage());
-  const [tree] = data("trees.json");
+  const tree = unfamiliar();
   for (const n of tree.nodes) {
     for (const f of ["question", "how_to_read", "may_mislead", "verify_with"]) {
       assert.ok(text.includes(squash(n[f])), `${n.id}.${f}`);
@@ -173,7 +174,7 @@ test("every query block lists its alert inputs and the pivot reason above the KQ
     const expected = copyOnly ? Object.keys(queries).length : queryNodes().length;
     assert.equal(blocks.length, expected, copyOnly ? "queries page" : "alert page");
     const text = blocks.map((b) => pageText(b)).join(" | ");
-    for (const q of Object.values(queries)) {
+    for (const q of copyOnly ? Object.values(queries) : queryNodes().map((n) => queries[n.query])) {
       assert.ok(q.inputs.length > 0 && q.pivot_why, q.id);
       for (const i of q.inputs) {
         assert.ok(text.includes(`${i.name}: ${squash(i.from_alert)}`), `${q.id} input ${i.name}`);
@@ -198,7 +199,7 @@ test("the runbook uses all eight queries", () => {
     "q05_session_pivot", "q06_mfa_registration", "q07_oauth_consent", "q08_device_signals"]) {
     assert.ok(used.has(id), id);
   }
-  assert.equal(data("trees.json")[0].start, "alert-entities");
+  assert.equal(unfamiliar().start, "alert-entities");
 });
 
 test("footer states synthetic logs and licences", () => {
@@ -242,8 +243,16 @@ test("build-data fails clearly when a referenced query has no result file", () =
       cwd: siteDir, env: { ...process.env, FIXTURES: "", RESULTS_DIR: dir }, encoding: "utf8",
     });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /build-data: .*query q0[2-8]_\w+ has no result file/);
+    assert.match(r.stderr, /build-data: .*query q\d\d_\w+ has no result file/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("every runbook has its own page with all steps and query blocks", () => {
+  for (const tree of data("trees.json")) {
+    const html = read(`alerts/${tree.alert}/index.html`);
+    for (const n of tree.nodes) assert.ok(html.includes(`id="step-${n.id}"`), `${tree.alert}/${n.id}`);
+    assert.equal((html.match(/<button[^>]*\bdata-run\b/g) ?? []).length, tree.nodes.filter((n) => n.query).length, tree.alert);
   }
 });

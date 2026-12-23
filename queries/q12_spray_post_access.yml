@@ -1,0 +1,26 @@
+id: q12_spray_post_access
+title: What changed or was read after the account was hit?
+why: Lists directory changes and Microsoft 365 activity by the account after the first attempt. Operation
+  names are derived from documentation, not verified.
+pivot_why: 'We pivot on the user and the time of the first attempt because persistence is recorded against
+  the account. The question is whether security info, rules, consents or mail access followed. It does
+  not prove the activity was the attacker''s: the real user keeps working.'
+inputs:
+- name: user
+  from_alert: The account entity of the alert, or a user surfaced by an earlier query.
+- name: alert_ip
+  from_alert: The IP address entity of the alert or incident.
+- name: attempt_time
+  from_alert: FirstSeen for this user in the footprint query.
+how_to_read: Look for security-info registration, consent, inbox rule and mail access rows, and whether
+  their IP is the alert IP or another unfamiliar one. Rows from the user's routine addresses are normal
+  work; here the method registration comes from the alert IP and the first mail access from the second
+  attacker address.
+may_mislead: OfficeActivity covers only part of Microsoft 365 audit activity, so an empty result means
+  not visible here, not did not happen (derived from documentation, not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: spray
+  min_rows: 2

@@ -1,0 +1,24 @@
+// ---- Inputs from your alert: replace these values ----
+// The application named in the alert.
+let app_name = "Contoso DocuViewer";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let signins = union
+    (SigninLogs
+     | where TimeGenerated > anchor - 30d
+     | where AppDisplayName =~ app_name
+     | project TimeGenerated, UserPrincipalName, IPAddress, Location, UserAgent, ResultType, Source = "SigninLogs"
+         , TestScenario // @synthetic
+     ),
+    (AADNonInteractiveUserSignInLogs
+     | where TimeGenerated > anchor - 30d
+     | where AppDisplayName =~ app_name
+     | project TimeGenerated, UserPrincipalName, IPAddress, Location, UserAgent, ResultType, Source = "AADNonInteractiveUserSignInLogs"
+         , TestScenario // @synthetic
+     );
+signins
+| summarize Events = count(), Success = countif(ResultType == "0"),
+    FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by UserPrincipalName, IPAddress, Location, UserAgent, Source
+| order by FirstSeen asc

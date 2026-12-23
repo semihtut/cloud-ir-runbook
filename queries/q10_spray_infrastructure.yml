@@ -1,0 +1,25 @@
+id: q10_spray_infrastructure
+title: Did other IPs run the same campaign?
+why: Spray tools rotate source addresses. This looks for other IPs using the same client string and overlapping
+  target list.
+pivot_why: 'We pivot on the user agent because it often survives IP rotation. The question is which other
+  addresses tried the same accounts with the same client. It does not prove two IPs belong to one actor:
+  a user agent is text the client sends.'
+inputs:
+- name: alert_ip
+  from_alert: The IP address entity of the alert or incident.
+- name: spray_agent
+  from_alert: UserAgent on the raw sign-in records of the alert IP.
+how_to_read: One row per IP using that client. A high SharedWithAlertIP means the same target list from
+  a second address. Success or PasswordAccepted above zero on any row means a working password for that
+  campaign (PasswordAccepted uses the same codes as the footprint query). Add every such IP to the scope
+  and re-run the footprint query for each one to see which accounts it hit.
+may_mislead: A common browser string matches thousands of honest sign-ins, so this pivot only works for
+  unusual agents. A campaign that rotates the agent too will be missed (derived from documentation, not
+  verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: spray
+  min_rows: 2

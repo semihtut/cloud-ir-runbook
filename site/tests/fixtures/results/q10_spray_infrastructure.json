@@ -1,0 +1,65 @@
+{
+  "columns": [
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "Attempts",
+      "type": "long"
+    },
+    {
+      "name": "TargetedUsers",
+      "type": "long"
+    },
+    {
+      "name": "SharedWithAlertIP",
+      "type": "long"
+    },
+    {
+      "name": "PasswordAccepted",
+      "type": "long"
+    },
+    {
+      "name": "Success",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    }
+  ],
+  "rows": [
+    [
+      "192.0.2.201",
+      "NL",
+      8,
+      8,
+      8,
+      1,
+      1,
+      "2026-11-24T02:10:00Z",
+      "2026-11-24T02:24:00Z"
+    ],
+    [
+      "192.0.2.202",
+      "NL",
+      3,
+      3,
+      3,
+      0,
+      0,
+      "2026-11-24T02:40:00Z",
+      "2026-11-24T02:44:00Z"
+    ]
+  ],
+  "rowCount": 2
+}

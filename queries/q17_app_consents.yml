@@ -1,0 +1,25 @@
+id: q17_app_consents
+title: Who granted this app access, when, and with which permissions?
+why: Lists every consent and grant for the application, so you know the victims and the reach.
+pivot_why: We pivot on the application because one consent lure targets many users. The question is who
+  granted it and what it can now read or send. It does not prove the app is malicious.
+inputs:
+- name: app_name
+  from_alert: The OAuth application entity of the alert. In a real tenant, prefer filtering on the application
+    ID.
+how_to_read: >-
+  Note each Initiator, the first consent time and the scopes. offline_access lets the app
+  receive refresh tokens, which outlive the access token (source: https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc),
+  so with mail or file scopes the app can keep reading without the user signed in. In Permissions on a
+  real tenant, IsAdminConsent True means someone with administrator rights may have granted broad access,
+  and a grant of type AllPrincipals covers everyone's content in the tenant, not just the initiator's
+  (source: https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-illicit-consent-grants).
+may_mislead: App names can imitate real products and several apps can share a name, so record the ID.
+  The layout of TargetResources and the property names inside Permissions differ between operations and
+  tenants (derived from documentation, not verified); the synthetic rows carry only the scope list.
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: oauth
+  min_rows: 3

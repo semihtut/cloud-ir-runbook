@@ -1,0 +1,62 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "OperationName",
+      "type": "string"
+    },
+    {
+      "name": "Result",
+      "type": "string"
+    },
+    {
+      "name": "Initiator",
+      "type": "string"
+    },
+    {
+      "name": "InitiatorIP",
+      "type": "string"
+    },
+    {
+      "name": "AppObject",
+      "type": "string"
+    },
+    {
+      "name": "Permissions",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-28T09:15:00Z",
+      "Consent to application",
+      "success",
+      "bob.keller@contoso.com",
+      "198.51.100.206",
+      "7fdf32e7-10f0-5158-8fec-3c0f79e9d5ee",
+      "[{\"displayName\":\"ConsentAction.Permissions\",\"newValue\":\"Mail.Read Files.Read.All offline_access\"}]"
+    ],
+    [
+      "2026-11-28T09:16:00Z",
+      "Add delegated permission grant",
+      "success",
+      "bob.keller@contoso.com",
+      "198.51.100.206",
+      "7fdf32e7-10f0-5158-8fec-3c0f79e9d5ee",
+      "[{\"displayName\":\"ConsentAction.Permissions\",\"newValue\":\"Mail.Read Files.Read.All offline_access\"}]"
+    ],
+    [
+      "2026-11-28T10:05:00Z",
+      "Consent to application",
+      "success",
+      "alice.martin@contoso.com",
+      "198.51.100.207",
+      "7fdf32e7-10f0-5158-8fec-3c0f79e9d5ee",
+      "[{\"displayName\":\"ConsentAction.Permissions\",\"newValue\":\"Mail.Read Files.Read.All offline_access\"}]"
+    ]
+  ],
+  "rowCount": 3
+}

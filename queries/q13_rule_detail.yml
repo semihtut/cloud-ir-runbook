@@ -1,0 +1,21 @@
+id: q13_rule_detail
+title: What does the rule actually do?
+why: Unpacks the rule parameters into columns so intent is readable. Parameter names and layout are derived
+  from documentation, not verified.
+pivot_why: We pivot on the user because a rule belongs to a mailbox. The question is whether it forwards,
+  deletes or hides mail, and on which words. It does not prove who created it.
+inputs:
+- name: user
+  from_alert: The account entity of the alert, or a user surfaced by an earlier query.
+how_to_read: Payment or security words in Keywords, a little-used folder in MoveTo, MarkRead or Delete
+  true, a forward or redirect to an unknown address (ForwardTo joins ForwardTo, ForwardAsAttachmentTo and
+  RedirectTo), or a name like a single dot are the patterns to escalate.
+may_mislead: Users and Outlook create harmless rules. Rules made by some clients are logged as UpdateInboxRules
+  with a different parameter shape, so empty columns do not mean the rule is harmless (derived from documentation,
+  not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: bec
+  min_rows: 1

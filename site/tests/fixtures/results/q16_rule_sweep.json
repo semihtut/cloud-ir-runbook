@@ -1,0 +1,41 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "UserId",
+      "type": "string"
+    },
+    {
+      "name": "Operation",
+      "type": "string"
+    },
+    {
+      "name": "ClientIP",
+      "type": "string"
+    },
+    {
+      "name": "Parameters",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-27T13:40:00Z",
+      "grace.liu@contoso.com",
+      "New-InboxRule",
+      "203.0.113.201",
+      "[{\"Name\":\"Name\",\"Value\":\".\"},{\"Name\":\"SubjectOrBodyContainsWords\",\"Value\":\"invoice,payment,IBAN\"},{\"Name\":\"MoveToFolder\",\"Value\":\"RSS Feeds\"},{\"Name\":\"MarkAsRead\",\"Value\":\"True\"}]"
+    ],
+    [
+      "2026-11-27T14:30:00Z",
+      "irene.costa@contoso.com",
+      "New-InboxRule",
+      "203.0.113.201",
+      "[{\"Name\":\"Name\",\"Value\":\".\"},{\"Name\":\"SubjectOrBodyContainsWords\",\"Value\":\"invoice,payment,IBAN\"},{\"Name\":\"MoveToFolder\",\"Value\":\"RSS Feeds\"},{\"Name\":\"MarkAsRead\",\"Value\":\"True\"}]"
+    ]
+  ],
+  "rowCount": 2
+}

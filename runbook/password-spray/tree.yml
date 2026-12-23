@@ -1,0 +1,188 @@
+# Synthetic case in scenarios/aitm_unfamiliar_signin.yml. Content licence: CC BY 4.0.
+alert: password-spray
+title: 'Password spray: did anyone''s password work?'
+source: Microsoft Defender XDR / Entra ID Protection alert
+start: alert-entities
+nodes:
+- id: alert-entities
+  question: What do you take from the alert before anything else?
+  query: null
+  how_to_read: 'Write down the source IP, the alert time, any accounts listed, and which product raised
+    the alert. That last point changes what the alert claims. The Microsoft Entra ID Protection risk detection
+    "Password spray" is only triggered when an attacker successfully validates a user''s password; unsuccessful
+    spray attempts do not generate it (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
+    So that detection on a named user already says the password worked. A spray alert from another product
+    or your own failure-count rule may say only that many accounts failed. In this synthetic case: 192.0.2.201,
+    2026-11-24 around 02:10 UTC.'
+  may_mislead: >-
+    The accounts in the alert are often not the full target list, and the alert time is when
+    it was detected, not when it started. Offline detections can take up to 48 hours to surface (source:
+    https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types), so more hit accounts
+    may still be reported after you start.
+  verify_with: The raw sign-in records for that IP in both SigninLogs and AADNonInteractiveUserSignInLogs.
+  outcomes:
+  - id: noted
+    label: 'IP and time noted: see every account it tried'
+    next: footprint
+    close: null
+    evidence: null
+- id: footprint
+  question: Which accounts did the IP try, and did any password work?
+  query: q09_spray_footprint
+  how_to_read: Sort by Success, then PasswordAccepted. Here one account signed in (dan.ortega) and one
+    had its password accepted but was stopped at MFA (erin.walsh); the rest failed. Code meanings are
+    derived from documentation, not verified.
+  may_mislead: A corporate or VPN egress also shows many accounts. Check who owns the address before calling
+    it an attacker.
+  verify_with: Whois or threat intelligence for the IP, and your proxy and VPN egress lists.
+  outcomes:
+  - id: hit
+    label: At least one account shows Success or PasswordAccepted, and the IP is not your own egress
+    next: infrastructure
+    close: null
+    evidence: null
+  - id: no-hit
+    label: Only failures and lockouts from this IP, and the alert is not the Entra ID Protection Password
+      spray detection
+    next: infrastructure-clean
+    close: null
+    evidence: null
+  - id: detection-no-hit
+    label: 'Only failures from this IP, but the alert is the Entra ID Protection Password spray detection:
+      the named user''s password was validated somewhere; follow that user'
+    next: hit-activity
+    close: null
+    evidence: null
+  - id: own-egress
+    label: The IP is your own egress and users also succeed normally from it
+    next: egress-explained
+    close: null
+    evidence: null
+- id: infrastructure
+  question: Did other IPs run the same campaign?
+  query: q10_spray_infrastructure
+  how_to_read: A second IP with the same unusual client and overlapping targets belongs to the case. Here
+    192.0.2.202 tried the same accounts. Re-run the footprint query for each extra IP.
+  may_mislead: A user agent can be copied or rotated, so this is a lead for scope, not attribution (derived
+    from documentation, not verified).
+  verify_with: The footprint query for each new IP, and whois for each.
+  outcomes:
+  - id: scoped
+    label: 'All campaign IPs and hit accounts listed: follow each hit account'
+    next: hit-activity
+    close: null
+    evidence: null
+- id: hit-activity
+  question: Did the hit account get used from somewhere new?
+  query: q11_spray_hit_activity
+  how_to_read: Run once per hit account, with alert_ip set to the campaign IP that hit it (the IP from the
+    risk detection if you came here from an Entra ID Protection detection without a hit in the footprint).
+    Here dan.ortega succeeds from the spray IP and then from a second address. A password-accepted-only
+    account can show nothing and still needs a reset.
+  may_mislead: 'No further sign-in does not clear the account: the password is known and may be used later
+    or from a familiar-looking address.'
+  verify_with: Authentication details of the successful sign-in (MFA performed, satisfied by claim, or
+    not required; wording derived from documentation, not verified) and the user, reached on a directory
+    number.
+  outcomes:
+  - id: used
+    label: Success from the spray IP or another unexplained address
+    next: post-access
+    close: null
+    evidence: null
+  - id: accepted-only
+    label: Password accepted but no successful session from an unexplained address
+    next: post-access-blocked
+    close: null
+    evidence: null
+- id: post-access
+  question: Was persistence added or mail touched afterwards?
+  query: q12_spray_post_access
+  how_to_read: Security-info registration, consent, inbox rules and mail access after the first attempt.
+    Here dan.ortega's account registers a new method from the spray IP.
+  may_mislead: An empty result means not visible in these tables, not did not happen (derived from documentation,
+    not verified).
+  verify_with: The user's authentication methods page, inbox rules and enterprise application grants.
+  outcomes:
+  - id: recorded
+    label: 'Findings (or none) recorded: hand over'
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: post-access-blocked
+  question: The password works but no session was seen. Is that still true across later activity?
+  query: q12_spray_post_access
+  how_to_read: Use the blocked account's UPN. Any change after the attempt that the user cannot explain
+    turns this into a compromise.
+  may_mislead: A control that stopped one sign-in may not apply to another application or protocol.
+  verify_with: Conditional Access results for the attempts, legacy authentication sign-ins, and a forced
+    password reset (derived from documentation, not verified).
+  outcomes:
+  - id: recorded
+    label: 'Password reset requested and findings recorded: hand over'
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: infrastructure-clean
+  question: No password worked from this IP. Did another campaign IP succeed?
+  query: q10_spray_infrastructure
+  how_to_read: Check the Success and PasswordAccepted columns for every IP sharing the client and targets.
+  may_mislead: A later success can come from an address with a different client, which this pivot cannot
+    see.
+  verify_with: Footprint query per extra IP; risk detections for the targeted users over the following
+    48 hours.
+  outcomes:
+  - id: success-elsewhere
+    label: Another campaign IP has Success or PasswordAccepted (run the footprint for it to find the account)
+    next: hit-activity
+    close: null
+    evidence: null
+  - id: all-failed
+    label: No success on any related IP
+    next: null
+    close: benign
+    evidence: 'Record: the alert is not the Entra ID Protection Password spray detection (that detection
+      means a password was validated), footprint for every related IP shows only failures and lockouts with
+      Success and PasswordAccepted at zero, both sign-in tables held data for the window, no targeted account
+      has a success from a new address since the first attempt, no Entra ID Protection risk detection arrived
+      for the targeted users in the 48 hours after the attempts, and the IPs were sent for blocking. Closes
+      as unsuccessful spray, not as legitimate activity.'
+- id: egress-explained
+  question: Is there a record that the address is yours and the failures have a cause?
+  query: null
+  how_to_read: 'Typical causes: an application with a stale password, a script, or many users after a
+    password change.'
+  may_mislead: An attacker inside your network or on your VPN also appears from your own egress.
+  verify_with: Egress inventory, the application owner, and the helpdesk.
+  outcomes:
+  - id: cause-found
+    label: Owner and cause confirmed with a record
+    next: null
+    close: benign
+    evidence: 'Record: the egress inventory entry for the IP, the named application or event that explains
+      the failures, its owner''s confirmation, and that no account succeeded from a client the owner cannot
+      name.'
+  - id: no-cause
+    label: Nobody can explain the failures
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: escalate-handover
+  question: What do you contain, and what do you hand over to incident response?
+  query: null
+  how_to_read: Hand over a list with 'checked' or 'not checked' next to every step, the finding for each
+    checked one, the alert entities, the time window searched and any missing data source. Reset passwords
+    and revoke sessions for every account with Success or PasswordAccepted, remove unknown methods, and
+    block the campaign IPs. Containment follows your playbook and is agreed with incident response and
+    the account or tenant owner.
+  may_mislead: Containment is not the end of the investigation. Access tokens already issued can keep
+    working until they expire (derived from documentation, not verified), and removing a rule or app before
+    recording it destroys evidence.
+  verify_with: 'After containment: sign-ins only from expected IPs and devices, no further activity from
+    the attacker addresses, and the rule, method or grant gone.'
+  outcomes:
+  - id: escalated
+    label: Handed over with every item marked checked or not checked
+    next: null
+    close: escalate
+    evidence: null

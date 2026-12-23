@@ -1,0 +1,28 @@
+// ---- Inputs from your alert: replace these values ----
+// The source IP address named in the alert.
+let alert_ip = "203.0.113.201";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+union
+    (OfficeActivity
+     | where TimeGenerated > anchor - 30d
+     | where ClientIP == alert_ip
+     | project TimeGenerated, Account = UserId, Source = "OfficeActivity", Activity = Operation
+         , TestScenario // @synthetic
+     ),
+    (SigninLogs
+     | where TimeGenerated > anchor - 30d
+     | where IPAddress == alert_ip
+     | project TimeGenerated, Account = UserPrincipalName, Activity = strcat("sign-in ", ResultType), Source = "SigninLogs"
+         , TestScenario // @synthetic
+     ),
+    (AADNonInteractiveUserSignInLogs
+     | where TimeGenerated > anchor - 30d
+     | where IPAddress == alert_ip
+     | project TimeGenerated, Account = UserPrincipalName, Activity = strcat("sign-in ", ResultType), Source = "AADNonInteractiveUserSignInLogs"
+         , TestScenario // @synthetic
+     )
+| summarize Events = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by Account, Source, Activity
+| order by Account asc, FirstSeen asc

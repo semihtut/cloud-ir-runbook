@@ -1,0 +1,12 @@
+// ---- Inputs from your alert: replace these values ----
+// The folder the suspicious rule moves mail into (or another distinctive value from it).
+let rule_folder = "RSS Feeds";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+OfficeActivity
+| where TimeGenerated > anchor - 30d
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| where tostring(Parameters) contains rule_folder
+| project TimeGenerated, UserId, Operation, ClientIP, Parameters
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

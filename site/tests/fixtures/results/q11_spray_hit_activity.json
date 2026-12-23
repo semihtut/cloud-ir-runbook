@@ -1,0 +1,59 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "AppDisplayName",
+      "type": "string"
+    },
+    {
+      "name": "ResultType",
+      "type": "string"
+    },
+    {
+      "name": "AuthenticationRequirement",
+      "type": "string"
+    },
+    {
+      "name": "UserAgent",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-24T02:14:00Z",
+      "SigninLogs",
+      "192.0.2.201",
+      "NL",
+      "Office365",
+      "0",
+      "singleFactorAuthentication",
+      "Go-http-client/1.1"
+    ],
+    [
+      "2026-11-24T03:30:00Z",
+      "SigninLogs",
+      "192.0.2.203",
+      "RO",
+      "Office365",
+      "0",
+      "singleFactorAuthentication",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    ]
+  ],
+  "rowCount": 2
+}

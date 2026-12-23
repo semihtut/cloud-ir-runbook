@@ -1,0 +1,132 @@
+# Synthetic case in scenarios/aitm_unfamiliar_signin.yml. Content licence: CC BY 4.0.
+alert: oauth-consent
+title: 'OAuth app consent: who gave this app the keys?'
+source: Microsoft Defender XDR alert (app governance / consent)
+start: alert-entities
+nodes:
+- id: alert-entities
+  question: What do you take from the alert?
+  query: null
+  how_to_read: 'The application name and ID, the consenting user and the time. In this synthetic case:
+    Contoso DocuViewer, bob.keller@contoso.com, 2026-11-28 09:15 UTC.'
+  may_mislead: An app name is chosen by its publisher and proves nothing.
+  verify_with: 'The enterprise application page: publisher, verification status, reply URLs, creation
+    date.'
+  outcomes:
+  - id: noted
+    label: 'App, user and time noted: find every grant'
+    next: consents
+    close: null
+    evidence: null
+- id: consents
+  question: Who granted it, and what can it do?
+  query: q17_app_consents
+  how_to_read: Here two users consented within an hour and the scopes include Mail.Read, Files.Read.All
+    and offline_access.
+  may_mislead: >-
+    One row can mean every user. A grant of type AllPrincipals lets the app access everyone's content in
+    the tenant, and IsAdminConsent True means someone with administrator rights may have granted broad
+    access (source: https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-illicit-consent-grants).
+    Count the reach from the grant type, not from the number of initiators.
+  verify_with: The permissions tab of the enterprise application.
+  outcomes:
+  - id: risky-scopes
+    label: Mail, file, directory or send permissions, or an unknown publisher
+    next: context
+    close: null
+    evidence: null
+  - id: low-risk
+    label: Basic profile permissions only
+    next: business-check
+    close: null
+    evidence: null
+- id: context
+  question: Did the user consent from their own session?
+  query: q18_consent_context
+  how_to_read: 'Run per consenting user, with consent_ip set to the InitiatorIP of that user''s consent row.
+    Here the consent comes from bob.keller''s familiar address and browser: it was granted from his own
+    session. That does not say whether he was lured (consent phishing) or chose a legitimate app; the next
+    steps decide that.'
+  may_mislead: A familiar IP is normal in consent phishing and does not reduce severity.
+  verify_with: Ask the user what they clicked, and message trace for the lure.
+  outcomes:
+  - id: own-session
+    label: Familiar IP and client
+    next: app-usage
+    close: null
+    evidence: null
+  - id: foreign-session
+    label: 'New IP or script client: also run the unfamiliar sign-in runbook'
+    next: app-usage-foreign
+    close: null
+    evidence: null
+- id: app-usage
+  question: Is the app already using the access?
+  query: q19_app_signins
+  how_to_read: Here the app is used from a hosting address with a script client after the grant.
+  may_mislead: 'No rows does not mean unused: token use may be logged elsewhere (derived from documentation,
+    not verified).'
+  verify_with: Microsoft Graph activity logs and Purview audit for the granted users.
+  outcomes:
+  - id: active-unexplained
+    label: In use from addresses or clients the vendor does not document (hosting, script clients)
+    next: escalate-handover
+    close: null
+    evidence: null
+  - id: quiet-or-vendor
+    label: No activity seen, or activity only from the vendor's documented infrastructure
+    next: business-check
+    close: null
+    evidence: null
+- id: app-usage-foreign
+  question: The session was not the user's. Is the app being used?
+  query: q19_app_signins
+  how_to_read: Record use either way. The stolen session is already an incident.
+  may_mislead: Removing the app does not end the stolen session.
+  verify_with: The unfamiliar sign-in runbook for the account.
+  outcomes:
+  - id: recorded
+    label: 'Usage recorded: hand over'
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: business-check
+  question: Does the business own this app?
+  query: null
+  how_to_read: Look for a named owner, a purchase or approval record, a verified publisher and permissions
+    that fit the purpose.
+  may_mislead: Popular or well named is not approved. A user saying they needed it does not make the publisher
+    trustworthy.
+  verify_with: IT application inventory and the app's owner.
+  outcomes:
+  - id: approved
+    label: Owner and approval found, permissions fit, activity matches the vendor
+    next: null
+    close: benign
+    evidence: 'Record: application ID and publisher, the approval or purchase record and named owner,
+      the granted scopes and why the app needs them, and that activity seen (or the lack of it) matches
+      the vendor''s infrastructure.'
+  - id: not-approved
+    label: No owner or approval
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: escalate-handover
+  question: What do you contain, and what do you hand over to incident response?
+  query: null
+  how_to_read: Hand over a list with 'checked' or 'not checked' next to every step, the finding for each
+    checked one, the alert entities, the time window searched and any missing data source. Record the
+    app ID, scopes and grants, then disable the service principal, remove the grants, revoke sessions
+    for consenting users and report the app. Containment follows your playbook and is agreed with incident
+    response and the account or tenant owner.
+  may_mislead: Containment is not the end of the investigation. Access tokens already issued can keep
+    working until they expire (derived from documentation, not verified), and removing a rule or app before
+    recording it destroys evidence.
+  verify_with: 'After containment: sign-ins only from expected IPs and devices, no further activity from
+    the attacker addresses, and the rule, method or grant gone.'
+  outcomes:
+  - id: escalated
+    label: Handed over with every item marked checked or not checked
+    next: null
+    close: escalate
+    evidence: null

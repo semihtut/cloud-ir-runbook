@@ -1,0 +1,19 @@
+id: q16_rule_sweep
+title: Does the same rule pattern exist in other mailboxes?
+why: Hunts the distinctive part of the rule across every mailbox, independent of source IP.
+pivot_why: We pivot on a value inside the rule because attackers reuse their rule template while changing
+  addresses. The question is who else has it. It does not prove other mailboxes are clean when empty.
+inputs:
+- name: rule_folder
+  from_alert: MoveTo, ForwardTo or Keywords from the rule detail query.
+how_to_read: Every extra mailbox is a lead. Check its sign-ins from the rule's ClientIP. The match is a
+  case-insensitive substring, so a common word such as Archive returns ordinary rules too; prefer the most
+  unusual value.
+may_mislead: Rules older than your retention, or created through a client that logs differently, do not
+  appear (derived from documentation, not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: bec
+  min_rows: 2

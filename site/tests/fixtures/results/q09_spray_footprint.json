@@ -1,0 +1,131 @@
+{
+  "columns": [
+    {
+      "name": "UserPrincipalName",
+      "type": "string"
+    },
+    {
+      "name": "Attempts",
+      "type": "long"
+    },
+    {
+      "name": "WrongPassword",
+      "type": "long"
+    },
+    {
+      "name": "Locked",
+      "type": "long"
+    },
+    {
+      "name": "PasswordAccepted",
+      "type": "long"
+    },
+    {
+      "name": "Success",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "Verdict",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "dan.ortega@contoso.com",
+      1,
+      0,
+      0,
+      0,
+      1,
+      "2026-11-24T02:14:00Z",
+      "2026-11-24T02:14:00Z",
+      "signed in"
+    ],
+    [
+      "erin.walsh@contoso.com",
+      1,
+      0,
+      0,
+      1,
+      0,
+      "2026-11-24T02:16:00Z",
+      "2026-11-24T02:16:00Z",
+      "password accepted, sign-in stopped"
+    ],
+    [
+      "alice.martin@contoso.com",
+      1,
+      1,
+      0,
+      0,
+      0,
+      "2026-11-24T02:10:00Z",
+      "2026-11-24T02:10:00Z",
+      "failed only"
+    ],
+    [
+      "bob.keller@contoso.com",
+      1,
+      0,
+      1,
+      0,
+      0,
+      "2026-11-24T02:12:00Z",
+      "2026-11-24T02:12:00Z",
+      "locked or blocked"
+    ],
+    [
+      "frank.novak@contoso.com",
+      1,
+      1,
+      0,
+      0,
+      0,
+      "2026-11-24T02:18:00Z",
+      "2026-11-24T02:18:00Z",
+      "failed only"
+    ],
+    [
+      "grace.liu@contoso.com",
+      1,
+      1,
+      0,
+      0,
+      0,
+      "2026-11-24T02:20:00Z",
+      "2026-11-24T02:20:00Z",
+      "failed only"
+    ],
+    [
+      "henry.baker@contoso.com",
+      1,
+      1,
+      0,
+      0,
+      0,
+      "2026-11-24T02:22:00Z",
+      "2026-11-24T02:22:00Z",
+      "failed only"
+    ],
+    [
+      "irene.costa@contoso.com",
+      1,
+      1,
+      0,
+      0,
+      0,
+      "2026-11-24T02:24:00Z",
+      "2026-11-24T02:24:00Z",
+      "failed only"
+    ]
+  ],
+  "rowCount": 8
+}
