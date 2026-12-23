@@ -1,0 +1,27 @@
+// ---- Inputs from your alert: replace these values ----
+// The user (user principal name) you are investigating.
+let user = "grace.liu@contoso.com";
+// The source IP address named in the alert.
+let alert_ip = "203.0.113.201";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let signins = union
+    (SigninLogs
+     | where TimeGenerated > anchor - 30d
+     | where UserPrincipalName == user
+     | project TimeGenerated, IPAddress, Location, UserAgent, ResultType, Source = "SigninLogs"
+         , TestScenario // @synthetic
+     ),
+    (AADNonInteractiveUserSignInLogs
+     | where TimeGenerated > anchor - 30d
+     | where UserPrincipalName == user
+     | project TimeGenerated, IPAddress, Location, UserAgent, ResultType, Source = "AADNonInteractiveUserSignInLogs"
+         , TestScenario // @synthetic
+     );
+signins
+| summarize SignIns = count(), Success = countif(ResultType == "0"),
+    FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Agents = make_set(UserAgent, 3)
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by IPAddress, Location
+| extend IsAlertIP = IPAddress == alert_ip
+| order by IsAlertIP desc, SignIns desc

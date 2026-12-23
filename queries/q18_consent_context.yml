@@ -1,0 +1,23 @@
+id: q18_consent_context
+title: Was the consent given from the user session or from another one?
+why: Shows the sign-ins around the consent. Consent phishing and a stolen session look different here.
+pivot_why: 'We pivot on the user and the consent time to see which session granted the app. The question
+  is whether it came from a familiar address. It does not prove intent: in consent phishing the real user
+  clicks Accept from their own device.'
+inputs:
+- name: user
+  from_alert: The account entity of the alert, or a user surfaced by an earlier query.
+- name: consent_time
+  from_alert: TimeGenerated from the consent query.
+how_to_read: Judge the session at or before the consent time. Rows under the app's own name after the
+  consent are the app using its token (the next step), not the user. Familiar IP and client points to
+  the user being tricked (or a legitimate app). A new IP or a library client before the consent points
+  to a stolen session, so also run the unfamiliar sign-in runbook.
+may_mislead: A familiar IP can be a shared egress or the user's own compromised device. A four-hour window
+  can miss a session that started much earlier.
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: oauth
+  min_rows: 1

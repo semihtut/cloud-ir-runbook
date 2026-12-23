@@ -1,0 +1,17 @@
+// ---- Inputs from your alert: replace these values ----
+// The application named in the alert.
+let app_name = "Contoso DocuViewer";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+AuditLogs
+| where TimeGenerated > anchor - 30d
+| where OperationName in ("Consent to application", "Add delegated permission grant",
+    "Add app role assignment to service principal")
+| mv-expand Target = parse_json(tostring(TargetResources))
+| where tostring(Target.displayName) =~ app_name
+| extend Initiator = tostring(parse_json(tostring(InitiatedBy)).user.userPrincipalName),
+    InitiatorIP = tostring(parse_json(tostring(InitiatedBy)).user.ipAddress),
+    AppObject = tostring(Target.id), Permissions = tostring(Target.modifiedProperties)
+| project TimeGenerated, OperationName, Result, Initiator, InitiatorIP, AppObject, Permissions
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

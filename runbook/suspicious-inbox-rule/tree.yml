@@ -1,0 +1,120 @@
+# Synthetic case in scenarios/aitm_unfamiliar_signin.yml. Content licence: CC BY 4.0.
+alert: suspicious-inbox-rule
+title: 'Suspicious inbox rule: housekeeping or business email compromise?'
+source: Microsoft Defender XDR alert
+start: alert-entities
+nodes:
+- id: alert-entities
+  question: What do you take from the alert?
+  query: null
+  how_to_read: 'The mailbox, the rule time and the ClientIP. In this synthetic case: grace.liu@contoso.com,
+    2026-11-27 13:40 UTC, 203.0.113.201.'
+  may_mislead: The alert may show only one rule of several.
+  verify_with: The raw OfficeActivity event behind the alert.
+  outcomes:
+  - id: noted
+    label: 'Mailbox, time and IP noted: read the rule'
+    next: rule-detail
+    close: null
+    evidence: null
+- id: rule-detail
+  question: What does the rule do?
+  query: q13_rule_detail
+  how_to_read: Here the rule named '.' matches invoice and payment words, moves mail to RSS Feeds and
+    marks it read.
+  may_mislead: A harmless name does not make a harmless rule, and an odd name alone is not proof. Parameter
+    layout is derived from documentation, not verified.
+  verify_with: Get-InboxRule on the mailbox, run by someone with the rights to do so.
+  outcomes:
+  - id: hides-or-forwards
+    label: It hides, deletes or forwards mail
+    next: ip-history
+    close: null
+    evidence: null
+  - id: ordinary
+    label: It only sorts ordinary mail into a visible folder
+    next: confirm-ordinary
+    close: null
+    evidence: null
+- id: ip-history
+  question: Has the user used that IP before?
+  query: q14_rule_ip_history
+  how_to_read: Here 203.0.113.201 first appears the day of the rule, unlike the user's routine addresses.
+  may_mislead: 'A familiar IP does not clear a hiding rule: the attacker can be on the user''s own device.'
+  verify_with: Sign-in records for that IP (device ID, user agent, risk fields).
+  outcomes:
+  - id: new-ip
+    label: The IP is new or unexplained
+    next: ip-sweep
+    close: null
+    evidence: null
+  - id: known-ip
+    label: The IP is routine for the user
+    next: confirm-ordinary
+    close: null
+    evidence: null
+- id: ip-sweep
+  question: What else did that IP touch?
+  query: q15_rule_ip_sweep
+  how_to_read: Here the same address reaches a second mailbox (irene.costa) and sends mail after the rule.
+    Treat each account as its own case.
+  may_mislead: Search by IP misses rows with an empty ClientIP.
+  verify_with: Message trace for mail sent from each listed mailbox since the first sign-in from the IP.
+  outcomes:
+  - id: scoped
+    label: 'Accounts and actions listed: hunt the rule pattern'
+    next: rule-sweep
+    close: null
+    evidence: null
+- id: rule-sweep
+  question: Who else has the same rule?
+  query: q16_rule_sweep
+  how_to_read: Search a distinctive value from the rule. Every hit is another mailbox to check, whatever
+    IP created it.
+  may_mislead: Attackers vary folder names; an empty result is not a clean tenant.
+  verify_with: Tenant-wide inbox rule export by the customer's Exchange administrator.
+  outcomes:
+  - id: recorded
+    label: 'All affected mailboxes listed: hand over'
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: confirm-ordinary
+  question: Does the user confirm the rule out of band?
+  query: null
+  how_to_read: Call on a directory number. Ask them to describe the rule before you read it to them.
+  may_mislead: Email or chat confirmation can come from whoever controls the mailbox. Users do not remember
+    every rule.
+  verify_with: The user by phone, and the sign-in record matching their device.
+  outcomes:
+  - id: confirmed
+    label: User describes the rule and the device matches
+    next: null
+    close: benign
+    evidence: 'Record: the phone confirmation on a directory number with date and caller, the user''s
+      own description of the rule, a routine IP and device on the creating session, no forward to an unknown
+      address, and no other mailbox with the same pattern (run the rule sweep).'
+  - id: not-confirmed
+    label: User does not recognise it or cannot be reached
+    next: escalate-handover
+    close: null
+    evidence: null
+- id: escalate-handover
+  question: What do you contain, and what do you hand over to incident response?
+  query: null
+  how_to_read: Hand over a list with 'checked' or 'not checked' next to every step, the finding for each
+    checked one, the alert entities, the time window searched and any missing data source. Export the
+    rule, then disable it; reset the password and revoke sessions; warn finance to verify recent payment
+    or bank-detail changes by phone. Containment follows your playbook and is agreed with incident response
+    and the account or tenant owner.
+  may_mislead: Containment is not the end of the investigation. Access tokens already issued can keep
+    working until they expire (derived from documentation, not verified), and removing a rule or app before
+    recording it destroys evidence.
+  verify_with: 'After containment: sign-ins only from expected IPs and devices, no further activity from
+    the attacker addresses, and the rule, method or grant gone.'
+  outcomes:
+  - id: escalated
+    label: Handed over with every item marked checked or not checked
+    next: null
+    close: escalate
+    evidence: null

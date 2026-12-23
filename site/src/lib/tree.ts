@@ -21,6 +21,7 @@ export interface Node {
 export interface Tree {
   alert: string;
   title: string;
+  source?: string;
   start: string;
   nodes: Node[];
 }

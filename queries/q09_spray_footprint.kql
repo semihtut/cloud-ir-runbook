@@ -1,0 +1,31 @@
+// ---- Inputs from your alert: replace these values ----
+// The source IP address named in the alert.
+let alert_ip = "192.0.2.201";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let signins = union
+    (SigninLogs
+     | where TimeGenerated > anchor - 30d
+     | where IPAddress == alert_ip
+     | project TimeGenerated, UserPrincipalName, ResultType, Source = "SigninLogs"
+         , TestScenario // @synthetic
+     ),
+    (AADNonInteractiveUserSignInLogs
+     | where TimeGenerated > anchor - 30d
+     | where IPAddress == alert_ip
+     | project TimeGenerated, UserPrincipalName, ResultType, Source = "AADNonInteractiveUserSignInLogs"
+         , TestScenario // @synthetic
+     );
+signins
+| summarize Attempts = count(),
+    WrongPassword = countif(ResultType == "50126"),
+    Locked = countif(ResultType == "50053"),
+    PasswordAccepted = countif(ResultType in ("50072", "50074", "50076", "50079", "53000", "53003")),
+    Success = countif(ResultType == "0"),
+    FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+    , _tag = tostring(make_set(TestScenario)) // @synthetic
+    by UserPrincipalName
+| extend Verdict = case(Success > 0, "signed in",
+    PasswordAccepted > 0, "password accepted, sign-in stopped",
+    Locked > 0, "locked or blocked", "failed only")
+| order by Success desc, PasswordAccepted desc, FirstSeen asc

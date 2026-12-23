@@ -1,0 +1,19 @@
+id: q15_rule_ip_sweep
+title: What else did that IP do, and to whom?
+why: Shows sign-ins, rule changes and mail activity from the address across all accounts.
+pivot_why: We pivot on the IP because one intruder often works several mailboxes from one address. The
+  question is which accounts and actions it touched. It does not prove that accounts absent here were
+  not reached from another address.
+inputs:
+- name: alert_ip
+  from_alert: The IP address entity of the alert or incident.
+how_to_read: Each account listed needs its own case. Sends after a hiding rule suggest the mailbox is
+  being used for payment fraud or internal phishing.
+may_mislead: A corporate or VPN egress makes many users look connected. Aggregated Exchange rows can have
+  an empty ClientIP, so an IP search can miss mail access (derived from documentation, not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: bec
+  min_rows: 3

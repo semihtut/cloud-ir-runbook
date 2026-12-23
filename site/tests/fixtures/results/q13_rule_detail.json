@@ -1,0 +1,59 @@
+{
+  "columns": [
+    {
+      "name": "TimeGenerated",
+      "type": "datetime"
+    },
+    {
+      "name": "UserId",
+      "type": "string"
+    },
+    {
+      "name": "Operation",
+      "type": "string"
+    },
+    {
+      "name": "ClientIP",
+      "type": "string"
+    },
+    {
+      "name": "RuleName",
+      "type": "string"
+    },
+    {
+      "name": "Keywords",
+      "type": "string"
+    },
+    {
+      "name": "MoveTo",
+      "type": "string"
+    },
+    {
+      "name": "ForwardTo",
+      "type": "string"
+    },
+    {
+      "name": "MarkRead",
+      "type": "string"
+    },
+    {
+      "name": "Delete",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    [
+      "2026-11-27T13:40:00Z",
+      "grace.liu@contoso.com",
+      "New-InboxRule",
+      "203.0.113.201",
+      ".",
+      "invoice,payment,IBAN",
+      "RSS Feeds",
+      "",
+      "True",
+      ""
+    ]
+  ],
+  "rowCount": 1
+}

@@ -1,0 +1,23 @@
+id: q14_rule_ip_history
+title: Is the IP that created the rule familiar for this user?
+why: Compares the rule's ClientIP with every address the user signed in from in 30 days.
+pivot_why: We pivot on the user and the rule IP to separate the user's own housekeeping from someone else's
+  session. The question is whether the IP has history. It does not prove the rule is safe if the IP is
+  familiar, because a compromised device shares it.
+inputs:
+- name: user
+  from_alert: The account entity of the alert, or a user surfaced by an earlier query.
+- name: alert_ip
+  from_alert: The IP address entity of the alert or incident.
+how_to_read: 'Check the IsAlertIP row: its FirstSeen and count against the user''s normal rows. First
+  seen on the day of the rule is the signal. Here the failed-only rows from 192.0.2.201 and .202 belong
+  to the separate password spray case.'
+may_mislead: ClientIP in OfficeActivity can carry a port or brackets, or be a Microsoft service address,
+  so an IP with no sign-in match needs a second look before you call it new (derived from documentation,
+  not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: bec
+  min_rows: 2

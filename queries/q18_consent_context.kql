@@ -1,0 +1,27 @@
+// ---- Inputs from your alert: replace these values ----
+// The user (user principal name) you are investigating.
+let user = "bob.keller@contoso.com";
+// Time of the consent event.
+let consent_time = datetime(2026-11-28 09:15:00);
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+let signins = union
+    (SigninLogs
+     | where TimeGenerated > anchor - 30d
+     | where UserPrincipalName == user
+     | project TimeGenerated, IPAddress, Location, AppDisplayName, ResultType, UserAgent, Source = "SigninLogs"
+         , TestScenario // @synthetic
+     ),
+    (AADNonInteractiveUserSignInLogs
+     | where TimeGenerated > anchor - 30d
+     | where UserPrincipalName == user
+     | project TimeGenerated, IPAddress, Location, AppDisplayName, ResultType, UserAgent, Source = "AADNonInteractiveUserSignInLogs"
+         , TestScenario // @synthetic
+     );
+let known_ips = signins | where TimeGenerated < consent_time - 1d and ResultType == "0" | distinct IPAddress;
+signins
+| where TimeGenerated > consent_time - 2h and TimeGenerated < consent_time + 2h
+| extend IPSeenBefore = IPAddress in (known_ips)
+| project TimeGenerated, Source, IPAddress, IPSeenBefore, Location, AppDisplayName, ResultType, UserAgent
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

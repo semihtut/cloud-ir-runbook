@@ -1,0 +1,79 @@
+{
+  "columns": [
+    {
+      "name": "Account",
+      "type": "string"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "Activity",
+      "type": "string"
+    },
+    {
+      "name": "Events",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    }
+  ],
+  "rows": [
+    [
+      "grace.liu@contoso.com",
+      "SigninLogs",
+      "sign-in 0",
+      1,
+      "2026-11-27T13:10:00Z",
+      "2026-11-27T13:10:00Z"
+    ],
+    [
+      "grace.liu@contoso.com",
+      "OfficeActivity",
+      "MailItemsAccessed",
+      1,
+      "2026-11-27T13:20:00Z",
+      "2026-11-27T13:20:00Z"
+    ],
+    [
+      "grace.liu@contoso.com",
+      "OfficeActivity",
+      "New-InboxRule",
+      1,
+      "2026-11-27T13:40:00Z",
+      "2026-11-27T13:40:00Z"
+    ],
+    [
+      "grace.liu@contoso.com",
+      "OfficeActivity",
+      "MessageSent",
+      1,
+      "2026-11-27T14:00:00Z",
+      "2026-11-27T14:00:00Z"
+    ],
+    [
+      "irene.costa@contoso.com",
+      "SigninLogs",
+      "sign-in 0",
+      1,
+      "2026-11-27T14:20:00Z",
+      "2026-11-27T14:20:00Z"
+    ],
+    [
+      "irene.costa@contoso.com",
+      "OfficeActivity",
+      "New-InboxRule",
+      1,
+      "2026-11-27T14:30:00Z",
+      "2026-11-27T14:30:00Z"
+    ]
+  ],
+  "rowCount": 6
+}

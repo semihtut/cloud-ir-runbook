@@ -1,0 +1,54 @@
+{
+  "columns": [
+    {
+      "name": "UserPrincipalName",
+      "type": "string"
+    },
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "UserAgent",
+      "type": "string"
+    },
+    {
+      "name": "Source",
+      "type": "string"
+    },
+    {
+      "name": "Events",
+      "type": "long"
+    },
+    {
+      "name": "Success",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    }
+  ],
+  "rows": [
+    [
+      "bob.keller@contoso.com",
+      "203.0.113.202",
+      "NL",
+      "python-httpx/0.27.0",
+      "AADNonInteractiveUserSignInLogs",
+      3,
+      3,
+      "2026-11-28T09:30:00Z",
+      "2026-11-28T13:00:00Z"
+    ]
+  ],
+  "rowCount": 1
+}

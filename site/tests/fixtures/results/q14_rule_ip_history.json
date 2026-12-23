@@ -1,0 +1,109 @@
+{
+  "columns": [
+    {
+      "name": "IPAddress",
+      "type": "string"
+    },
+    {
+      "name": "Location",
+      "type": "string"
+    },
+    {
+      "name": "SignIns",
+      "type": "long"
+    },
+    {
+      "name": "Success",
+      "type": "long"
+    },
+    {
+      "name": "FirstSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "LastSeen",
+      "type": "datetime"
+    },
+    {
+      "name": "Agents",
+      "type": "string"
+    },
+    {
+      "name": "IsAlertIP",
+      "type": "bool"
+    }
+  ],
+  "rows": [
+    [
+      "203.0.113.201",
+      "PL",
+      1,
+      1,
+      "2026-11-27T13:10:00Z",
+      "2026-11-27T13:10:00Z",
+      "[\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36\"]",
+      true
+    ],
+    [
+      "198.51.100.12",
+      "DE",
+      155,
+      153,
+      "2026-11-03T11:09:35Z",
+      "2026-12-02T20:59:52Z",
+      "[\"Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)\", \"Microsoft Office/16.0 (Windows NT 10.0; Microsoft Outlook 16.0.16731; Pro)\", \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15\"]",
+      false
+    ],
+    [
+      "203.0.113.92",
+      "DE",
+      151,
+      148,
+      "2026-11-03T11:49:17Z",
+      "2026-12-02T20:38:31Z",
+      "[\"Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)\", \"Microsoft Office/16.0 (Windows NT 10.0; Microsoft Outlook 16.0.16731; Pro)\", \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15\"]",
+      false
+    ],
+    [
+      "192.0.2.86",
+      "DE",
+      143,
+      136,
+      "2026-11-03T08:22:59Z",
+      "2026-12-02T20:32:17Z",
+      "[\"Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)\", \"Microsoft Office/16.0 (Windows NT 10.0; Microsoft Outlook 16.0.16731; Pro)\", \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15\"]",
+      false
+    ],
+    [
+      "203.0.113.250",
+      "NL",
+      1,
+      1,
+      "2026-11-14T09:03:16Z",
+      "2026-11-14T09:03:16Z",
+      "[\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0\"]",
+      false
+    ],
+    [
+      "192.0.2.201",
+      "NL",
+      1,
+      0,
+      "2026-11-24T02:20:00Z",
+      "2026-11-24T02:20:00Z",
+      "[\"Go-http-client/1.1\"]",
+      false
+    ],
+    [
+      "192.0.2.202",
+      "NL",
+      1,
+      0,
+      "2026-11-24T02:44:00Z",
+      "2026-11-24T02:44:00Z",
+      "[\"Go-http-client/1.1\"]",
+      false
+    ]
+  ],
+  "rowCount": 7
+}

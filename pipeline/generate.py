@@ -200,7 +200,7 @@ def _inject(step: Step, ids: _Ids, rng: random.Random, tables: dict[str, list[di
         # Session chain: steps that share a session_id / correlation_id carry the same values.
         for key, col in (("session_id", "SessionId"), ("correlation_id", "CorrelationId"),
                          ("auth_protocol", "AuthenticationProtocol"), ("risk_level", "RiskLevelDuringSignIn"),
-                         ("risk_state", "RiskState")):
+                         ("risk_state", "RiskState"), ("auth_requirement", "AuthenticationRequirement")):
             if key in extra:
                 row[col] = str(extra[key])
         if step.result_type:

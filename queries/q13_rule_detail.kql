@@ -1,0 +1,20 @@
+// ---- Inputs from your alert: replace these values ----
+// The user (user principal name) you are investigating.
+let user = "grace.liu@contoso.com";
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+OfficeActivity
+| where TimeGenerated > anchor - 30d
+| where UserId == user
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| mv-apply p = parse_json(tostring(Parameters)) on (
+    summarize Rule = make_bag(bag_pack(tostring(p.Name), tostring(p.Value))))
+| extend RuleName = tostring(Rule.Name),
+    Keywords = tostring(Rule.SubjectOrBodyContainsWords),
+    MoveTo = tostring(Rule.MoveToFolder),
+    ForwardTo = strcat(tostring(Rule.ForwardTo), tostring(Rule.RedirectTo)),
+    MarkRead = tostring(Rule.MarkAsRead),
+    Delete = tostring(Rule.DeleteMessage)
+| project TimeGenerated, UserId, Operation, ClientIP, RuleName, Keywords, MoveTo, ForwardTo, MarkRead, Delete
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

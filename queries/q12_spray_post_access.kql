@@ -1,0 +1,30 @@
+// ---- Inputs from your alert: replace these values ----
+// The user (user principal name) you are investigating.
+let user = "dan.ortega@contoso.com";
+// The source IP address named in the alert.
+let alert_ip = "192.0.2.201";
+// Time of the first attempt from the alert IP.
+let attempt_time = datetime(2026-11-24 02:00:00);
+// ---- End of inputs ----
+let anchor = datetime(2026-12-03);
+union
+    (AuditLogs
+     | where TimeGenerated > anchor - 30d
+     | where TimeGenerated >= attempt_time
+     | extend Initiator = tostring(parse_json(tostring(InitiatedBy)).user.userPrincipalName),
+         IP = tostring(parse_json(tostring(InitiatedBy)).user.ipAddress)
+     | where Initiator == user
+     | project TimeGenerated, Source = "AuditLogs", Operation = OperationName, IP
+         , TestScenario // @synthetic
+     ),
+    (OfficeActivity
+     | where TimeGenerated > anchor - 30d
+     | where TimeGenerated >= attempt_time
+     | where UserId == user
+     | project TimeGenerated, Source = "OfficeActivity", Operation, IP = ClientIP
+         , TestScenario // @synthetic
+     )
+| extend FromAlertIP = IP == alert_ip
+| project TimeGenerated, Source, Operation, IP, FromAlertIP
+    , _tag = TestScenario // @synthetic
+| order by TimeGenerated asc

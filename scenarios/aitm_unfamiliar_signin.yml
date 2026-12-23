@@ -377,3 +377,274 @@ steps:
       city: Seattle
       asn_hint: corporate-egress
       auth_protocol: deviceCode
+  # --- Password spray, inbox rule (BEC) and OAuth consent cases. Appended so earlier IDs do not change. ---
+  - kind: signin
+    at_minutes: 30010
+    user: alice.martin@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30012
+    user: bob.keller@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50053
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30014
+    user: dan.ortega@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 0
+    extra:
+      location: "NL"
+      auth_requirement: "singleFactorAuthentication"
+  - kind: signin
+    at_minutes: 30016
+    user: erin.walsh@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50074
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30018
+    user: frank.novak@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30020
+    user: grace.liu@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30022
+    user: henry.baker@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30024
+    user: irene.costa@contoso.com
+    ip: 192.0.2.201
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30040
+    user: alice.martin@contoso.com
+    ip: 192.0.2.202
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30042
+    user: frank.novak@contoso.com
+    ip: 192.0.2.202
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30044
+    user: grace.liu@contoso.com
+    ip: 192.0.2.202
+    tag: spray
+    app: "Office365"
+    user_agent: "Go-http-client/1.1"
+    result_type: 50126
+    extra:
+      location: "NL"
+  - kind: signin
+    at_minutes: 30090
+    user: dan.ortega@contoso.com
+    ip: 192.0.2.203
+    tag: spray_use
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "RO"
+      auth_requirement: "singleFactorAuthentication"
+  - kind: audit
+    at_minutes: 30100
+    user: dan.ortega@contoso.com
+    ip: 192.0.2.201
+    tag: spray_persistence
+    operation: "User registered security info"
+    extra:
+      method: "Authenticator app (new)"
+  - kind: office
+    at_minutes: 30105
+    user: dan.ortega@contoso.com
+    ip: 192.0.2.203
+    tag: spray_mail
+    operation: "MailItemsAccessed"
+  - kind: signin
+    at_minutes: 34990
+    user: grace.liu@contoso.com
+    ip: 203.0.113.201
+    tag: bec_signin
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "PL"
+  - kind: signin
+    at_minutes: 35060
+    user: irene.costa@contoso.com
+    ip: 203.0.113.201
+    tag: bec_signin
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "PL"
+  - kind: office
+    at_minutes: 35000
+    user: grace.liu@contoso.com
+    ip: 203.0.113.201
+    tag: bec_read
+    operation: "MailItemsAccessed"
+  - kind: office
+    at_minutes: 35020
+    user: grace.liu@contoso.com
+    ip: 203.0.113.201
+    tag: bec_rule
+    operation: "New-InboxRule"
+    extra:
+      Parameters: "Name=.; SubjectOrBodyContainsWords=invoice,payment,IBAN; MoveToFolder=RSS Feeds; MarkAsRead=True"
+  - kind: office
+    at_minutes: 35040
+    user: grace.liu@contoso.com
+    ip: 203.0.113.201
+    tag: bec_send
+    operation: "MessageSent"
+  - kind: office
+    at_minutes: 35070
+    user: irene.costa@contoso.com
+    ip: 203.0.113.201
+    tag: bec_rule
+    operation: "New-InboxRule"
+    extra:
+      Parameters: "Name=.; SubjectOrBodyContainsWords=invoice,payment,IBAN; MoveToFolder=RSS Feeds; MarkAsRead=True"
+  - kind: office
+    at_minutes: 13200
+    user: henry.baker@contoso.com
+    ip: 198.51.100.205
+    tag: benign_rule
+    operation: "New-InboxRule"
+    extra:
+      Parameters: "Name=Newsletters; SubjectOrBodyContainsWords=newsletter; MoveToFolder=Newsletters"
+  - kind: signin
+    at_minutes: 10260
+    user: bob.keller@contoso.com
+    ip: 198.51.100.206
+    tag: baseline_extra
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "GB"
+  - kind: signin
+    at_minutes: 21780
+    user: bob.keller@contoso.com
+    ip: 198.51.100.206
+    tag: baseline_extra
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "GB"
+  - kind: signin
+    at_minutes: 36185
+    user: bob.keller@contoso.com
+    ip: 198.51.100.206
+    tag: oauth_context
+    app: "Office365"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36"
+    extra:
+      location: "GB"
+  - kind: audit
+    at_minutes: 36195
+    user: bob.keller@contoso.com
+    ip: 198.51.100.206
+    tag: oauth_consent
+    operation: "Consent to application"
+    extra:
+      app_name: "Contoso DocuViewer"
+      permissions: "Mail.Read Files.Read.All offline_access"
+  - kind: audit
+    at_minutes: 36196
+    user: bob.keller@contoso.com
+    ip: 198.51.100.206
+    tag: oauth_consent
+    operation: "Add delegated permission grant"
+    extra:
+      app_name: "Contoso DocuViewer"
+      permissions: "Mail.Read Files.Read.All offline_access"
+  - kind: audit
+    at_minutes: 36245
+    user: alice.martin@contoso.com
+    ip: 198.51.100.207
+    tag: oauth_consent
+    operation: "Consent to application"
+    extra:
+      app_name: "Contoso DocuViewer"
+      permissions: "Mail.Read Files.Read.All offline_access"
+  - kind: noninteractive
+    at_minutes: 36210
+    user: bob.keller@contoso.com
+    ip: 203.0.113.202
+    tag: oauth_use
+    app: "Contoso DocuViewer"
+    user_agent: "python-httpx/0.27.0"
+    extra:
+      location: "NL"
+  - kind: noninteractive
+    at_minutes: 36300
+    user: bob.keller@contoso.com
+    ip: 203.0.113.202
+    tag: oauth_use
+    app: "Contoso DocuViewer"
+    user_agent: "python-httpx/0.27.0"
+    extra:
+      location: "NL"
+  - kind: noninteractive
+    at_minutes: 36420
+    user: bob.keller@contoso.com
+    ip: 203.0.113.202
+    tag: oauth_use
+    app: "Contoso DocuViewer"
+    user_agent: "python-httpx/0.27.0"
+    extra:
+      location: "NL"

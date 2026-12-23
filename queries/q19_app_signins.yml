@@ -1,0 +1,21 @@
+id: q19_app_signins
+title: Is the app already using the access?
+why: Looks for token activity by the application in the user sign-in tables. How third-party token use
+  appears there is derived from documentation, not verified.
+pivot_why: We pivot on the application to see where it signs in from after the grant. The question is
+  whether it is actively used. It does not prove what data was read, and an empty result does not prove
+  the app is idle.
+inputs:
+- name: app_name
+  from_alert: The OAuth application entity of the alert. In a real tenant, prefer filtering on the application
+    ID.
+how_to_read: Successes from hosting addresses and script clients after the consent mean the access is
+  in use. Use Microsoft Graph activity logs, if you collect them, to see which requests were made.
+may_mislead: App-only access appears in service principal sign-in logs, not here. Filter by AppId in a
+  real tenant (derived from documentation, not verified).
+adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
+  retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
+  date, 2026-12-03, whereas the copied query uses now().
+expects:
+  tag: oauth
+  min_rows: 2
