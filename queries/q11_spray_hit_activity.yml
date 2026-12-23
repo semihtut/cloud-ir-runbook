@@ -9,12 +9,14 @@ inputs:
 - name: user
   from_alert: The account entity of the alert, or a user surfaced by an earlier query.
 - name: alert_ip
-  from_alert: The IP address entity of the alert or incident.
-how_to_read: Rows in time order, baseline IPs removed. A success from the spray IP followed by a success
+  from_alert: The campaign IP that hit this account; the IP address entity of the alert, or another campaign
+    IP found by the infrastructure query.
+how_to_read: Rows in time order, baseline IPs removed. If alert_ip never tried this account, the query
+  falls back to the whole window and shows every sign-in, so check that the first row is the spray attempt. A success from the spray IP followed by a success
   from another new IP or a different client is hands-on use. Check AuthenticationRequirement, then open
   the record to see whether MFA was performed, already satisfied or never required (derived from documentation,
   not verified).
-may_mislead: The baseline is only 30 days of successes, so travel or a new phone appears as new. An IP
+may_mislead: The baseline is only the successes between the window start and the first attempt, so travel or a new phone appears as new. An IP
   the attacker shares with the user's history is filtered out and will not show here.
 adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
   retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor

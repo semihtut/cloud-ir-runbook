@@ -11,7 +11,9 @@ inputs:
 - name: spray_agent
   from_alert: UserAgent on the raw sign-in records of the alert IP.
 how_to_read: One row per IP using that client. A high SharedWithAlertIP means the same target list from
-  a second address. Add every such IP to the scope and re-run the footprint query for each one.
+  a second address. Success or PasswordAccepted above zero on any row means a working password for that
+  campaign (PasswordAccepted uses the same codes as the footprint query). Add every such IP to the scope
+  and re-run the footprint query for each one to see which accounts it hit.
 may_mislead: A common browser string matches thousands of honest sign-ins, so this pivot only works for
   unusual agents. A campaign that rotates the agent too will be missed (derived from documentation, not
   verified).

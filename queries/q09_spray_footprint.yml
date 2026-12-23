@@ -10,12 +10,18 @@ inputs:
   from_alert: The IP address entity of the alert or incident.
 how_to_read: 'One row per targeted account. Read Success and PasswordAccepted first: both mean the attacker
   holds a working password. A password-accepted code means a later control stopped the sign-in, not that
-  the password is safe (code meanings derived from documentation, not verified). Failed-only rows are
-  the target list.'
-may_mislead: A shared egress (office NAT, VPN, guest Wi-Fi) shows many users with occasional failures
+  the password is safe. For 53000 and 53003 this follows from Conditional Access being enforced after
+  first-factor authentication is completed (source: https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview);
+  that the MFA codes 50072, 50074, 50076 and 50079 are only returned after a correct password is derived
+  from documentation, not verified. Failed-only rows are the target list.'
+may_mislead: >-
+  A shared egress (office NAT, VPN, guest Wi-Fi) shows many users with occasional failures
   and many successes; a spray shows many users with failures in a short window and few or no successes.
-  50053 can mean lockout or a blocked malicious IP, so read ResultDescription; it can hide whether the
-  password was right (derived from documentation, not verified).
+  50053 has two documented causes, an account locked after repeated bad sign-ins or a sign-in blocked
+  because it came from a malicious IP (source: https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes),
+  so a Locked row does not tell you whether the password was right. Codes this query does not list (for
+  example an expired password) land in "failed only"; read ResultType on the raw rows before calling an
+  account untouched.
 adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that
   retention covers 30 days and that column names match your workspace. The recorded run uses a fixed anchor
   date, 2026-12-03, whereas the copied query uses now().

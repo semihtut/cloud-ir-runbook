@@ -7,10 +7,18 @@ nodes:
 - id: alert-entities
   question: What do you take from the alert before anything else?
   query: null
-  how_to_read: 'Write down the source IP, the alert time and any accounts listed. In this synthetic case:
-    192.0.2.201, 2026-11-24 around 02:10 UTC.'
-  may_mislead: The accounts in the alert are often not the full target list, and the alert time is when
-    it was detected, not when it started.
+  how_to_read: 'Write down the source IP, the alert time, any accounts listed, and which product raised
+    the alert. That last point changes what the alert claims. The Microsoft Entra ID Protection risk detection
+    "Password spray" is only triggered when an attacker successfully validates a user''s password; unsuccessful
+    spray attempts do not generate it (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
+    So that detection on a named user already says the password worked. A spray alert from another product
+    or your own failure-count rule may say only that many accounts failed. In this synthetic case: 192.0.2.201,
+    2026-11-24 around 02:10 UTC.'
+  may_mislead: >-
+    The accounts in the alert are often not the full target list, and the alert time is when
+    it was detected, not when it started. Offline detections can take up to 48 hours to surface (source:
+    https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types), so more hit accounts
+    may still be reported after you start.
   verify_with: The raw sign-in records for that IP in both SigninLogs and AADNonInteractiveUserSignInLogs.
   outcomes:
   - id: noted
@@ -29,13 +37,20 @@ nodes:
   verify_with: Whois or threat intelligence for the IP, and your proxy and VPN egress lists.
   outcomes:
   - id: hit
-    label: At least one account shows Success or PasswordAccepted
+    label: At least one account shows Success or PasswordAccepted, and the IP is not your own egress
     next: infrastructure
     close: null
     evidence: null
   - id: no-hit
-    label: Only failures and lockouts from this IP
+    label: Only failures and lockouts from this IP, and the alert is not the Entra ID Protection Password
+      spray detection
     next: infrastructure-clean
+    close: null
+    evidence: null
+  - id: detection-no-hit
+    label: 'Only failures from this IP, but the alert is the Entra ID Protection Password spray detection:
+      the named user''s password was validated somewhere; follow that user'
+    next: hit-activity
     close: null
     evidence: null
   - id: own-egress
@@ -60,8 +75,10 @@ nodes:
 - id: hit-activity
   question: Did the hit account get used from somewhere new?
   query: q11_spray_hit_activity
-  how_to_read: Run once per hit account. Here dan.ortega succeeds from the spray IP and then from a second
-    address. A password-accepted-only account can show nothing and still needs a reset.
+  how_to_read: Run once per hit account, with alert_ip set to the campaign IP that hit it (the IP from the
+    risk detection if you came here from an Entra ID Protection detection without a hit in the footprint).
+    Here dan.ortega succeeds from the spray IP and then from a second address. A password-accepted-only
+    account can show nothing and still needs a reset.
   may_mislead: 'No further sign-in does not clear the account: the password is known and may be used later
     or from a familiar-looking address.'
   verify_with: Authentication details of the successful sign-in (MFA performed, satisfied by claim, or
@@ -109,14 +126,14 @@ nodes:
 - id: infrastructure-clean
   question: No password worked from this IP. Did another campaign IP succeed?
   query: q10_spray_infrastructure
-  how_to_read: Check the Success column for every IP sharing the client and targets.
+  how_to_read: Check the Success and PasswordAccepted columns for every IP sharing the client and targets.
   may_mislead: A later success can come from an address with a different client, which this pivot cannot
     see.
   verify_with: Footprint query per extra IP; risk detections for the targeted users over the following
     48 hours.
   outcomes:
   - id: success-elsewhere
-    label: Another campaign IP has a success
+    label: Another campaign IP has Success or PasswordAccepted (run the footprint for it to find the account)
     next: hit-activity
     close: null
     evidence: null
@@ -124,9 +141,12 @@ nodes:
     label: No success on any related IP
     next: null
     close: benign
-    evidence: 'Record: footprint for every related IP shows only failures and lockouts, both sign-in tables
-      held data for the window, no targeted account has a success from a new address since the first attempt,
-      and the IPs were sent for blocking. Closes as unsuccessful spray, not as legitimate activity.'
+    evidence: 'Record: the alert is not the Entra ID Protection Password spray detection (that detection
+      means a password was validated), footprint for every related IP shows only failures and lockouts with
+      Success and PasswordAccepted at zero, both sign-in tables held data for the window, no targeted account
+      has a success from a new address since the first attempt, no Entra ID Protection risk detection arrived
+      for the targeted users in the 48 hours after the attempts, and the IPs were sent for blocking. Closes
+      as unsuccessful spray, not as legitimate activity.'
 - id: egress-explained
   question: Is there a record that the address is yours and the failures have a cause?
   query: null

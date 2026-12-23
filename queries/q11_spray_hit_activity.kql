@@ -1,7 +1,7 @@
 // ---- Inputs from your alert: replace these values ----
 // The user (user principal name) you are investigating.
 let user = "dan.ortega@contoso.com";
-// The source IP address named in the alert.
+// The campaign IP that hit this account (the alert IP, or another campaign IP from the infrastructure query).
 let alert_ip = "192.0.2.201";
 // ---- End of inputs ----
 let anchor = datetime(2026-12-03);
@@ -18,7 +18,8 @@ let attempts = union
      | project TimeGenerated, IPAddress, Location, AppDisplayName, ResultType, AuthenticationRequirement, UserAgent, Source = "AADNonInteractiveUserSignInLogs"
          , TestScenario // @synthetic
      );
-let first_hit = toscalar(attempts | where IPAddress == alert_ip | summarize min(TimeGenerated));
+// No attempt from alert_ip (wrong IP or user): fall back to the window start, so the result is not silently empty.
+let first_hit = coalesce(toscalar(attempts | where IPAddress == alert_ip | summarize min(TimeGenerated)), anchor - 30d);
 let known_ips = attempts | where TimeGenerated < first_hit and ResultType == "0" | distinct IPAddress;
 attempts
 | where TimeGenerated >= first_hit

@@ -19,6 +19,7 @@ let targets = union
          , TestScenario // @synthetic
      )
     | distinct UserPrincipalName;
+let target_set = toscalar(targets | summarize make_set(UserPrincipalName));
 let same_agent = union
     (SigninLogs
      | where TimeGenerated > anchor - 30d
@@ -35,7 +36,8 @@ let same_agent = union
 same_agent
 | summarize Attempts = count(),
     TargetedUsers = dcount(UserPrincipalName),
-    SharedWithAlertIP = dcountif(UserPrincipalName, UserPrincipalName in (targets)),
+    SharedWithAlertIP = dcountif(UserPrincipalName, set_has_element(target_set, UserPrincipalName)),
+    PasswordAccepted = countif(ResultType in ("50072", "50074", "50076", "50079", "53000", "53003")),
     Success = countif(ResultType == "0"),
     FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
     , _tag = tostring(make_set(TestScenario)) // @synthetic
