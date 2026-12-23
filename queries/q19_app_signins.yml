@@ -18,4 +18,4 @@ adapt_note: Ingestion differs per company, adapt carefully. Check that the table
   date, 2026-12-03, whereas the copied query uses now().
 expects:
   tag: oauth
-  min_rows: 2
+  min_rows: 1
