@@ -3,6 +3,8 @@
 let user = "bob.keller@contoso.com";
 // Time of the consent event.
 let consent_time = datetime(2026-11-28 09:15:00);
+// The IP address on the consent event (InitiatorIP in the consent query).
+let consent_ip = "198.51.100.206";
 // ---- End of inputs ----
 let anchor = datetime(2026-12-03);
 let signins = union
@@ -18,10 +20,11 @@ let signins = union
      | project TimeGenerated, IPAddress, Location, AppDisplayName, ResultType, UserAgent, Source = "AADNonInteractiveUserSignInLogs"
          , TestScenario // @synthetic
      );
-let known_ips = signins | where TimeGenerated < consent_time - 1d and ResultType == "0" | distinct IPAddress;
+let known_ips = toscalar(signins | where TimeGenerated < consent_time - 1d and ResultType == "0"
+    | summarize make_set(IPAddress));
 signins
 | where TimeGenerated > consent_time - 2h and TimeGenerated < consent_time + 2h
-| extend IPSeenBefore = IPAddress in (known_ips)
-| project TimeGenerated, Source, IPAddress, IPSeenBefore, Location, AppDisplayName, ResultType, UserAgent
+| extend IsConsentIP = IPAddress == consent_ip, IPSeenBefore = set_has_element(known_ips, IPAddress)
+| project TimeGenerated, Source, IPAddress, IsConsentIP, IPSeenBefore, Location, AppDisplayName, ResultType, UserAgent
     , _tag = TestScenario // @synthetic
 | order by TimeGenerated asc

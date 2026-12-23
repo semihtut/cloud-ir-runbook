@@ -9,9 +9,15 @@ inputs:
   from_alert: The account entity of the alert, or a user surfaced by an earlier query.
 - name: consent_time
   from_alert: TimeGenerated from the consent query.
-how_to_read: Judge the session at or before the consent time. Rows under the app's own name after the
+- name: consent_ip
+  from_alert: InitiatorIP on the same row of the consent query (the address the consent was given from).
+how_to_read: >-
+  Start from the IsConsentIP rows, the sign-ins from the address the consent came from, and
+  judge that session at or before the consent time. Rows under the app's own name after the
   consent are the app using its token (the next step), not the user. Familiar IP and client points to
-  the user being tricked (or a legitimate app). A new IP or a library client before the consent points
+  the user granting it from their own session (consent phishing or a legitimate choice). No IsConsentIP
+  row means the consent address never signed in as this user in the window: treat that as a foreign
+  session. A new IP or a library client before the consent points
   to a stolen session, so also run the unfamiliar sign-in runbook.
 may_mislead: A familiar IP can be a shared egress or the user's own compromised device. A four-hour window
   can miss a session that started much earlier.

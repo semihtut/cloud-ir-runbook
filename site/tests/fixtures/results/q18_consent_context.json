@@ -13,6 +13,10 @@
       "type": "string"
     },
     {
+      "name": "IsConsentIP",
+      "type": "bool"
+    },
+    {
       "name": "IPSeenBefore",
       "type": "bool"
     },
@@ -39,6 +43,7 @@
       "SigninLogs",
       "198.51.100.206",
       true,
+      true,
       "GB",
       "Office365",
       "0",
@@ -49,6 +54,7 @@
       "AADNonInteractiveUserSignInLogs",
       "203.0.113.202",
       false,
+      false,
       "NL",
       "Contoso DocuViewer",
       "0",
@@ -58,6 +64,7 @@
       "2026-11-28T10:31:47Z",
       "AADNonInteractiveUserSignInLogs",
       "203.0.113.81",
+      false,
       true,
       "GB",
       "Azure Portal",
@@ -68,6 +75,7 @@
       "2026-11-28T11:00:00Z",
       "AADNonInteractiveUserSignInLogs",
       "203.0.113.202",
+      false,
       false,
       "NL",
       "Contoso DocuViewer",

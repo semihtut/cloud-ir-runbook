@@ -23,8 +23,11 @@ nodes:
   query: q17_app_consents
   how_to_read: Here two users consented within an hour and the scopes include Mail.Read, Files.Read.All
     and offline_access.
-  may_mislead: Admin consent may cover the whole tenant under one initiator, so one row can mean every
-    user (derived from documentation, not verified).
+  may_mislead: >-
+    One row can mean every user. A grant of type AllPrincipals lets the app access everyone's content in
+    the tenant, and IsAdminConsent True means someone with administrator rights may have granted broad
+    access (source: https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-illicit-consent-grants).
+    Count the reach from the grant type, not from the number of initiators.
   verify_with: The permissions tab of the enterprise application.
   outcomes:
   - id: risky-scopes
@@ -40,8 +43,10 @@ nodes:
 - id: context
   question: Did the user consent from their own session?
   query: q18_consent_context
-  how_to_read: 'Run per consenting user. Here the consent comes from bob.keller''s familiar address: the
-    user was tricked into granting it, not signed in as by a stranger.'
+  how_to_read: 'Run per consenting user, with consent_ip set to the InitiatorIP of that user''s consent row.
+    Here the consent comes from bob.keller''s familiar address and browser: it was granted from his own
+    session. That does not say whether he was lured (consent phishing) or chose a legitimate app; the next
+    steps decide that.'
   may_mislead: A familiar IP is normal in consent phishing and does not reduce severity.
   verify_with: Ask the user what they clicked, and message trace for the lure.
   outcomes:
@@ -63,13 +68,13 @@ nodes:
     not verified).'
   verify_with: Microsoft Graph activity logs and Purview audit for the granted users.
   outcomes:
-  - id: active-or-unknown-publisher
-    label: In use from unexplained infrastructure, or nobody owns the app
+  - id: active-unexplained
+    label: In use from addresses or clients the vendor does not document (hosting, script clients)
     next: escalate-handover
     close: null
     evidence: null
-  - id: quiet
-    label: No activity seen
+  - id: quiet-or-vendor
+    label: No activity seen, or activity only from the vendor's documented infrastructure
     next: business-check
     close: null
     evidence: null
