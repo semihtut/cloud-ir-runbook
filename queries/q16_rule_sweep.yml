@@ -6,7 +6,9 @@ pivot_why: We pivot on a value inside the rule because attackers reuse their rul
 inputs:
 - name: rule_folder
   from_alert: MoveTo, ForwardTo or Keywords from the rule detail query.
-how_to_read: Every extra mailbox is a lead. Check its sign-ins from the rule's ClientIP.
+how_to_read: Every extra mailbox is a lead. Check its sign-ins from the rule's ClientIP. The match is a
+  case-insensitive substring, so a common word such as Archive returns ordinary rules too; prefer the most
+  unusual value.
 may_mislead: Rules older than your retention, or created through a client that logs differently, do not
   appear (derived from documentation, not verified).
 adapt_note: Ingestion differs per company, adapt carefully. Check that the tables are connected, that

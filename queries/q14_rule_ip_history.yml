@@ -8,9 +8,11 @@ inputs:
 - name: user
   from_alert: The account entity of the alert, or a user surfaced by an earlier query.
 - name: alert_ip
-  from_alert: The IP address entity of the alert or incident.
+  from_alert: The ClientIP of the rule event (rule detail query), which is normally the IP entity of the
+    alert.
 how_to_read: 'Check the IsAlertIP row: its FirstSeen and count against the user''s normal rows. First
-  seen on the day of the rule is the signal. Here the failed-only rows from 192.0.2.201 and .202 belong
+  seen on the day of the rule is the signal. No IsAlertIP row at all means the address never signed
+  in as this user in the window: treat it as new until you have explained it. Here the failed-only rows from 192.0.2.201 and .202 belong
   to the separate password spray case.'
 may_mislead: ClientIP in OfficeActivity can carry a port or brackets, or be a Microsoft service address,
   so an IP with no sign-in match needs a second look before you call it new (derived from documentation,

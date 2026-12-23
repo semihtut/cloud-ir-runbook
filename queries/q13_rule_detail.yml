@@ -8,7 +8,8 @@ inputs:
 - name: user
   from_alert: The account entity of the alert, or a user surfaced by an earlier query.
 how_to_read: Payment or security words in Keywords, a little-used folder in MoveTo, MarkRead or Delete
-  true, a forward to an unknown address, or a name like a single dot are the patterns to escalate.
+  true, a forward or redirect to an unknown address (ForwardTo joins ForwardTo, ForwardAsAttachmentTo and
+  RedirectTo), or a name like a single dot are the patterns to escalate.
 may_mislead: Users and Outlook create harmless rules. Rules made by some clients are logged as UpdateInboxRules
   with a different parameter shape, so empty columns do not mean the rule is harmless (derived from documentation,
   not verified).

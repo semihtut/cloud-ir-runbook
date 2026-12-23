@@ -6,7 +6,7 @@ let anchor = datetime(2026-12-03);
 OfficeActivity
 | where TimeGenerated > anchor - 30d
 | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
-| where tostring(Parameters) has rule_folder
+| where tostring(Parameters) contains rule_folder
 | project TimeGenerated, UserId, Operation, ClientIP, Parameters
     , _tag = TestScenario // @synthetic
 | order by TimeGenerated asc

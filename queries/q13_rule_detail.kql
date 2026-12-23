@@ -12,7 +12,8 @@ OfficeActivity
 | extend RuleName = tostring(Rule.Name),
     Keywords = tostring(Rule.SubjectOrBodyContainsWords),
     MoveTo = tostring(Rule.MoveToFolder),
-    ForwardTo = strcat(tostring(Rule.ForwardTo), tostring(Rule.RedirectTo)),
+    ForwardTo = trim(@"\s+", strcat_delim(" ", tostring(Rule.ForwardTo), tostring(Rule.ForwardAsAttachmentTo),
+        tostring(Rule.RedirectTo))),
     MarkRead = tostring(Rule.MarkAsRead),
     Delete = tostring(Rule.DeleteMessage)
 | project TimeGenerated, UserId, Operation, ClientIP, RuleName, Keywords, MoveTo, ForwardTo, MarkRead, Delete

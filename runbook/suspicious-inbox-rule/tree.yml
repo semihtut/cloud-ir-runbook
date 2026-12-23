@@ -7,9 +7,18 @@ nodes:
 - id: alert-entities
   question: What do you take from the alert?
   query: null
-  how_to_read: 'The mailbox, the rule time and the ClientIP. In this synthetic case: grace.liu@contoso.com,
-    2026-11-27 13:40 UTC, 203.0.113.201.'
-  may_mislead: The alert may show only one rule of several.
+  how_to_read: >-
+    The mailbox, the rule time and the ClientIP. Know what the alert claims: the Entra ID Protection
+    detection "Suspicious inbox manipulation rules" comes from Microsoft Defender for Cloud Apps and fires
+    when suspicious rules that delete or move messages or folders are set on a user's inbox, and
+    "Suspicious inbox forwarding" looks for rules such as one that forwards a copy of all email to an
+    external address (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks).
+    Neither says who created the rule. In this synthetic case: grace.liu@contoso.com, 2026-11-27 13:40 UTC,
+    203.0.113.201.
+  may_mislead: >-
+    The alert may show only one rule of several. Both detections are calculated offline, and offline
+    detections can take up to 48 hours to surface (source: https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types),
+    so the rule may have been working for up to two days before you saw it.
   verify_with: The raw OfficeActivity event behind the alert.
   outcomes:
   - id: noted
@@ -33,7 +42,7 @@ nodes:
     evidence: null
   - id: ordinary
     label: It only sorts ordinary mail into a visible folder
-    next: confirm-ordinary
+    next: rule-sweep-clear
     close: null
     evidence: null
 - id: ip-history
@@ -49,8 +58,9 @@ nodes:
     close: null
     evidence: null
   - id: known-ip
-    label: The IP is routine for the user
-    next: confirm-ordinary
+    label: The IP is routine for the user (this does not clear a hiding rule; check other mailboxes and ask
+      the user)
+    next: rule-sweep-clear
     close: null
     evidence: null
 - id: ip-sweep
@@ -79,13 +89,34 @@ nodes:
     next: escalate-handover
     close: null
     evidence: null
+- id: rule-sweep-clear
+  question: Before asking the user, is this rule only in this mailbox?
+  query: q16_rule_sweep
+  how_to_read: Search the most unusual value of the rule (its folder, a forward address or a keyword). Only
+    this mailbox's row is what a user's own rule looks like. The same rule in other mailboxes is a campaign,
+    whatever the user says.
+  may_mislead: An empty sweep beyond this mailbox does not prove the rule is the user's; it only removes one
+    reason to escalate. Rules older than retention do not appear.
+  verify_with: Tenant-wide inbox rule export by the customer's Exchange administrator.
+  outcomes:
+  - id: only-here
+    label: Only this mailbox has the rule
+    next: confirm-ordinary
+    close: null
+    evidence: null
+  - id: elsewhere
+    label: Other mailboxes have the same rule
+    next: ip-sweep
+    close: null
+    evidence: null
 - id: confirm-ordinary
   question: Does the user confirm the rule out of band?
   query: null
   how_to_read: Call on a directory number. Ask them to describe the rule before you read it to them.
   may_mislead: Email or chat confirmation can come from whoever controls the mailbox. Users do not remember
     every rule.
-  verify_with: The user by phone, and the sign-in record matching their device.
+  verify_with: The user by phone, and the sign-in record matching their device. If you came here from an
+    ordinary rule, run the IP history query for the rule's ClientIP now, because the benign close needs it.
   outcomes:
   - id: confirmed
     label: User describes the rule and the device matches
@@ -93,7 +124,7 @@ nodes:
     close: benign
     evidence: 'Record: the phone confirmation on a directory number with date and caller, the user''s
       own description of the rule, a routine IP and device on the creating session, no forward to an unknown
-      address, and no other mailbox with the same pattern (run the rule sweep).'
+      address, and no other mailbox with the same rule in the rule sweep.'
   - id: not-confirmed
     label: User does not recognise it or cannot be reached
     next: escalate-handover
